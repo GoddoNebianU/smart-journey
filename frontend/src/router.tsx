@@ -25,9 +25,7 @@ function RequireScenicArea({ children }: { children: ReactNode }) {
 
 function RequireAuthAndArea({ children }: { children: ReactNode }) {
   const isAuthenticated = useAdminStore((s) => s.isAuthenticated)
-  const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
   if (!isAuthenticated) return <Navigate to="/admin/login" replace />
-  if (!scenicAreaId) return <Navigate to="/admin/login" replace />
   return <>{children}</>
 }
 
