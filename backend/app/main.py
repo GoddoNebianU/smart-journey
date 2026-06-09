@@ -1,22 +1,31 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from loguru import logger
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
+from app.database import get_db
+from app.models.attraction import Attraction
+from app.models.scenic_area import ScenicArea
 from app.tasks.startup import shutdown, startup
+
+AUDIO_DIR = Path(__file__).parent / "audio_files"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     await startup()
     yield
     shutdown()
 
 
 app = FastAPI(
-    title="智游天下 - 景区导览 AI 数字人平台",
+    title="智游天下 - 多模态数字人一站式智慧文旅系统",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -44,6 +53,33 @@ app.include_router(data_router)
 app.include_router(reports_router)
 
 
+@app.get("/api/audio/{filename}")
+async def serve_audio(filename: str):
+    file_path = AUDIO_DIR / filename
+    if not file_path.exists():
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Audio file not found")
+    return FileResponse(file_path, media_type="audio/mpeg")
+
+
 @app.get("/health")
 async def health():
-    return {"status": "ok", "scenic_area": settings.scenic_area_id}
+    return {"status": "ok"}
+
+
+@app.get("/api/scenic-areas")
+async def list_scenic_areas(db: AsyncSession = Depends(get_db)):
+    areas = await db.execute(select(ScenicArea).order_by(ScenicArea.id))
+    area_list = []
+    for area in areas.scalars().all():
+        count_result = await db.execute(
+            select(func.count()).select_from(Attraction).where(Attraction.scenic_area_id == area.id)
+        )
+        attraction_count = count_result.scalar() or 0
+        area_list.append({
+            "id": area.id,
+            "name": area.name,
+            "description": area.description,
+            "attraction_count": attraction_count,
+        })
+    return {"areas": area_list}

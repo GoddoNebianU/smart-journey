@@ -8,22 +8,10 @@ class ChatMessageIn(BaseModel):
     duration: float | None = None
 
 
-class TextDeltaOut(BaseModel):
-    type: str = "text_delta"
-    content: str
-    index: int
-
-
-class TextDoneOut(BaseModel):
-    type: str = "text_done"
+class MessageOut(BaseModel):
+    type: str = "message"
     full_text: str
-
-
-class AudioOut(BaseModel):
-    type: str = "audio"
-    data: str
-    index: int
-    is_final: bool = False
+    audio_url: str | None = None
 
 
 class VideoFrameOut(BaseModel):
