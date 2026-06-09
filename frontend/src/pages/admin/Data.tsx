@@ -3,6 +3,7 @@ import { Table, Button, Tag, Modal, Form, Input, InputNumber, Tabs, Space, messa
 import { PlusOutlined, UploadOutlined } from "@ant-design/icons"
 import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
+import { useAdminStore } from "@/stores/admin"
 
 interface Attraction {
   id: string
@@ -56,17 +57,20 @@ export default function Data() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Attraction | RouteItem | null>(null)
   const [form] = Form.useForm()
+  const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
   const isAttraction = tab === "attractions"
 
   const loadAttractions = () => {
+    if (!scenicAreaId) return
     api.get<{ attractions: Attraction[] }>("/admin/attractions").then((d) => setAttractions(d.attractions || [])).catch(() => {})
   }
   const loadRoutes = () => {
+    if (!scenicAreaId) return
     api.get<{ routes: RouteItem[] }>("/admin/routes").then((d) => setRoutes(d.routes || [])).catch(() => {})
   }
 
-  useEffect(() => { loadAttractions(); loadRoutes() }, [])
+  useEffect(() => { loadAttractions(); loadRoutes() }, [scenicAreaId])
 
   const openCreate = () => {
     setEditingItem(null)

@@ -4,6 +4,7 @@ import { StatsCard } from "@/components/admin/StatsCard"
 import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
+import { useAdminStore } from "@/stores/admin"
 
 interface DashboardData {
   today: {
@@ -17,10 +18,13 @@ interface DashboardData {
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null)
+  const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
   useEffect(() => {
+    if (!scenicAreaId) return
+    setData(null)
     api.get<DashboardData>("/admin/dashboard").then(setData).catch(() => {})
-  }, [])
+  }, [scenicAreaId])
 
   if (!data) {
     return <Spin size="large" style={{ display: "flex", justifyContent: "center", marginTop: 80 }} />

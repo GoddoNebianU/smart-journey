@@ -31,14 +31,16 @@ const columns: ColumnsType<DocItem> = [
 export default function Knowledge() {
   const [docs, setDocs] = useState<DocItem[]>([])
   const [uploading, setUploading] = useState(false)
+  const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
   const loadDocs = () => {
+    if (!scenicAreaId) return
     api.get<{ docs: DocItem[] }>("/admin/knowledge").then((data) => {
       setDocs(data.docs || [])
     }).catch(() => {})
   }
 
-  useEffect(() => { loadDocs() }, [])
+  useEffect(() => { loadDocs() }, [scenicAreaId])
 
   const handleUpload: UploadProps["customRequest"] = async (options) => {
     const { file, onSuccess, onError } = options

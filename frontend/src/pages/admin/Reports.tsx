@@ -1,21 +1,31 @@
 import { useState, useEffect } from "react"
-import { Card, Button, Row, Col, Typography, Alert, Space } from "antd"
+import { Card, Button, Row, Col, Typography, Alert, Space, Spin } from "antd"
 import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
+import { useAdminStore } from "@/stores/admin"
 
 export default function Reports() {
   const [sentiment, setSentiment] = useState<Array<{ date: string; positive: number; neutral: number; negative: number }>>([])
   const [keywords, setKeywords] = useState<Array<{ word: string; count: number }>>([])
+  const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
+  const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
   useEffect(() => {
-    api.get<{ trend: Array<{ date: string; positive: number; neutral: number; negative: number }> }>("/admin/reports/sentiment")
-      .then((data) => setSentiment(data.trend || [])).catch(() => {})
-    api.get<{ keywords: Array<{ word: string; count: number }> }>("/admin/reports/keywords")
-      .then((data) => setKeywords(data.keywords || [])).catch(() => {})
-  }, [])
+    if (!scenicAreaId) return
+    setLoading(true)
+    setSentiment([])
+    setKeywords([])
+    Promise.all([
+      api.get<{ trend: Array<{ date: string; positive: number; neutral: number; negative: number }> }>("/admin/reports/sentiment"),
+      api.get<{ keywords: Array<{ word: string; count: number }> }>("/admin/reports/keywords"),
+    ]).then(([sentimentData, keywordsData]) => {
+      setSentiment(sentimentData.trend || [])
+      setKeywords(keywordsData.keywords || [])
+    }).catch(() => {}).finally(() => setLoading(false))
+  }, [scenicAreaId])
 
   const handleGenerate = async () => {
     setGenerating(true)
@@ -46,24 +56,26 @@ export default function Reports() {
         </Space>
       </div>
 
-      <Row gutter={16}>
-        <Col span={12}>
-          <Card title="情感分析">
-            <SentimentChart trend={sentiment.length > 0 ? sentiment : undefined} />
-          </Card>
-        </Col>
-        <Col span={12}>
-          <Card title="热门关键词">
-            <KeywordCloud keywords={keywords.length > 0 ? keywords : undefined} />
-          </Card>
-        </Col>
-      </Row>
+      <Spin spinning={loading}>
+        <Row gutter={16}>
+          <Col span={12}>
+            <Card title="情感分析">
+              <SentimentChart trend={sentiment.length > 0 ? sentiment : undefined} />
+            </Card>
+          </Col>
+          <Col span={12}>
+            <Card title="热门关键词">
+              <KeywordCloud keywords={keywords.length > 0 ? keywords : undefined} />
+            </Card>
+          </Col>
+        </Row>
 
-      <Card title="AI 建议" style={{ marginTop: 16 }}>
-        <Typography.Text type="secondary">
-          报告生成功能将基于情感分析和关键词统计，自动生成运营建议。请点击"生成报告"获取最新分析。
-        </Typography.Text>
-      </Card>
+        <Card title="AI 建议" style={{ marginTop: 16 }}>
+          <Typography.Text type="secondary">
+            报告生成功能将基于情感分析和关键词统计，自动生成运营建议。请点击"生成报告"获取最新分析。
+          </Typography.Text>
+        </Card>
+      </Spin>
     </div>
   )
 }
