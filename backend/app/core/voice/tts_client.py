@@ -34,6 +34,11 @@ class TTSClient:
         self._base_url = base_url.rstrip("/")
         self._model = model
 
+    def _resolve_voice(self, voice: str) -> str:
+        if "/" in voice:
+            return voice
+        return f"{self._model}:{voice}"
+
     async def synthesize(
         self,
         text: str,
@@ -49,7 +54,7 @@ class TTSClient:
         payload = {
             "model": self._model,
             "input": text,
-            "voice": voice,
+            "voice": self._resolve_voice(voice),
             "response_format": "mp3",
             "speed": speed,
             "stream": stream,

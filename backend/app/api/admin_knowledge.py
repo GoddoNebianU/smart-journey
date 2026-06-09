@@ -1,7 +1,7 @@
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Security, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,10 +18,13 @@ MAX_FILE_SIZE = 50 * 1024 * 1024
 
 
 @router.get("/knowledge", response_model=KnowledgeListResponse)
-async def list_knowledge(db: AsyncSession = Depends(get_db)):
+async def list_knowledge(
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     stmt = (
         select(KnowledgeDoc)
-        .where(KnowledgeDoc.scenic_area_id == settings.scenic_area_id)
+        .where(KnowledgeDoc.scenic_area_id == scenic_area_id)
         .order_by(KnowledgeDoc.uploaded_at.desc())
     )
     result = await db.execute(stmt)
@@ -44,6 +47,7 @@ async def list_knowledge(db: AsyncSession = Depends(get_db)):
 @router.post("/knowledge")
 async def upload_knowledge(
     file: UploadFile = File(...),
+    scenic_area_id: str = Query(...),
     db: AsyncSession = Depends(get_db),
 ):
     if not file.filename:
@@ -70,7 +74,7 @@ async def upload_knowledge(
 
     doc = KnowledgeDoc(
         id=doc_id,
-        scenic_area_id=settings.scenic_area_id,
+        scenic_area_id=scenic_area_id,
         filename=file.filename,
         file_type=ext.lstrip("."),
         file_path=file_path,
@@ -91,10 +95,14 @@ async def upload_knowledge(
 
 
 @router.delete("/knowledge/{doc_id}")
-async def delete_knowledge(doc_id: str, db: AsyncSession = Depends(get_db)):
+async def delete_knowledge(
+    doc_id: str,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     stmt = select(KnowledgeDoc).where(
         KnowledgeDoc.id == doc_id,
-        KnowledgeDoc.scenic_area_id == settings.scenic_area_id,
+        KnowledgeDoc.scenic_area_id == scenic_area_id,
     )
     result = await db.execute(stmt)
     doc = result.scalar_one_or_none()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Attraction, Route, RouteAttraction
@@ -82,6 +83,7 @@ async def recommend(
         route_order = {r.id: (r.sort_order or 0) for r in routes}
         items.sort(key=lambda x: (-(x.match_score or 0), route_order.get(x.route_id, 0)))
 
+    logger.debug(f"推荐结果数量: scenic_area_id={scenic_area_id}, count={len(items)}")
     return items
 
 

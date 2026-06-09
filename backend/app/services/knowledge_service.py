@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import uuid
 
+from loguru import logger
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -65,6 +66,8 @@ async def upload(
     with open(file_path, "wb") as f:
         f.write(file_data)
 
+    logger.info(f"文档上传: filename={filename}, size={len(file_data)}, scenic_area_id={scenic_area_id}")
+
     doc = KnowledgeDoc(
         id=doc_id,
         scenic_area_id=scenic_area_id,
@@ -102,6 +105,8 @@ async def upload(
         db.add_all(chunk_objects)
         await db.commit()
 
+        logger.info(f"文档分块完成: doc_id={doc_id}, chunk 数量={len(chunks_data)}")
+
         chunk_texts = [c["content"] for c in chunks_data]
         faiss = FaissIndex()
         await faiss.build(chunk_texts)
@@ -138,6 +143,7 @@ async def delete_doc(db: AsyncSession, doc_id: str) -> bool:
     await db.execute(delete(DocChunk).where(DocChunk.doc_id == doc_id))
     await db.delete(doc)
     await db.commit()
+    logger.info(f"文档删除: doc_id={doc_id}, filename={doc.filename}")
     return True
 
 

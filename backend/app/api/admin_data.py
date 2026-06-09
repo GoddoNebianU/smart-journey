@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.admin_auth import verify_api_key
-from app.config import settings
 from app.database import get_db
 from app.models.attraction import Attraction
 from app.models.route import Route, RouteAttraction
@@ -24,11 +23,12 @@ router = APIRouter(prefix="/api/admin", tags=["admin-data"], dependencies=[Depen
 
 @router.get("/attractions")
 async def list_attractions(
+    scenic_area_id: str = Query(...),
     search: str | None = Query(default=None),
     tag: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Attraction).where(Attraction.scenic_area_id == settings.scenic_area_id)
+    stmt = select(Attraction).where(Attraction.scenic_area_id == scenic_area_id)
 
     if search:
         stmt = stmt.where(Attraction.name.contains(search))
@@ -61,14 +61,18 @@ async def list_attractions(
 
 
 @router.post("/attractions")
-async def create_attraction(body: AttractionCreate, db: AsyncSession = Depends(get_db)):
+async def create_attraction(
+    body: AttractionCreate,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     existing = await db.get(Attraction, body.id)
     if existing is not None:
         raise HTTPException(status_code=400, detail={"error": {"code": "DUPLICATE_ID", "message": "景点 ID 已存在"}})
 
     a = Attraction(
         id=body.id,
-        scenic_area_id=settings.scenic_area_id,
+        scenic_area_id=scenic_area_id,
         name=body.name,
         position=body.position,
         parameters=body.parameters,
@@ -89,9 +93,14 @@ async def create_attraction(body: AttractionCreate, db: AsyncSession = Depends(g
 
 
 @router.put("/attractions/{attraction_id}")
-async def update_attraction(attraction_id: str, body: AttractionUpdate, db: AsyncSession = Depends(get_db)):
+async def update_attraction(
+    attraction_id: str,
+    body: AttractionUpdate,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     a = await db.get(Attraction, attraction_id)
-    if a is None or a.scenic_area_id != settings.scenic_area_id:
+    if a is None or a.scenic_area_id != scenic_area_id:
         raise HTTPException(status_code=404, detail={"error": {"code": "NOT_FOUND", "message": "景点不存在"}})
 
     update_data = body.model_dump(exclude_unset=True)
@@ -106,9 +115,13 @@ async def update_attraction(attraction_id: str, body: AttractionUpdate, db: Asyn
 
 
 @router.delete("/attractions/{attraction_id}")
-async def delete_attraction(attraction_id: str, db: AsyncSession = Depends(get_db)):
+async def delete_attraction(
+    attraction_id: str,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     a = await db.get(Attraction, attraction_id)
-    if a is None or a.scenic_area_id != settings.scenic_area_id:
+    if a is None or a.scenic_area_id != scenic_area_id:
         raise HTTPException(status_code=404, detail={"error": {"code": "NOT_FOUND", "message": "景点不存在"}})
 
     await db.execute(delete(RouteAttraction).where(RouteAttraction.attraction_id == attraction_id))
@@ -118,7 +131,11 @@ async def delete_attraction(attraction_id: str, db: AsyncSession = Depends(get_d
 
 
 @router.post("/attractions/import")
-async def import_attractions(body: ImportAttractionsRequest, db: AsyncSession = Depends(get_db)):
+async def import_attractions(
+    body: ImportAttractionsRequest,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     created = 0
     skipped = 0
     for item in body.attractions:
@@ -128,7 +145,7 @@ async def import_attractions(body: ImportAttractionsRequest, db: AsyncSession = 
             continue
         a = Attraction(
             id=item.id,
-            scenic_area_id=settings.scenic_area_id,
+            scenic_area_id=scenic_area_id,
             name=item.name,
             position=item.position,
             parameters=item.parameters,
@@ -149,10 +166,13 @@ async def import_attractions(body: ImportAttractionsRequest, db: AsyncSession = 
 
 
 @router.get("/routes")
-async def admin_list_routes(db: AsyncSession = Depends(get_db)):
+async def admin_list_routes(
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     stmt = (
         select(Route)
-        .where(Route.scenic_area_id == settings.scenic_area_id)
+        .where(Route.scenic_area_id == scenic_area_id)
         .options(selectinload(Route.attractions))
         .order_by(Route.sort_order, Route.id)
     )
@@ -178,14 +198,18 @@ async def admin_list_routes(db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/routes")
-async def create_route(body: RouteCreate, db: AsyncSession = Depends(get_db)):
+async def create_route(
+    body: RouteCreate,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     existing = await db.get(Route, body.id)
     if existing is not None:
         raise HTTPException(status_code=400, detail={"error": {"code": "DUPLICATE_ID", "message": "路线 ID 已存在"}})
 
     r = Route(
         id=body.id,
-        scenic_area_id=settings.scenic_area_id,
+        scenic_area_id=scenic_area_id,
         name=body.name,
         tags=json.dumps(body.tags, ensure_ascii=False),
         duration_hours=body.duration_hours,
@@ -205,9 +229,14 @@ async def create_route(body: RouteCreate, db: AsyncSession = Depends(get_db)):
 
 
 @router.put("/routes/{route_id}")
-async def update_route(route_id: str, body: RouteUpdate, db: AsyncSession = Depends(get_db)):
+async def update_route(
+    route_id: str,
+    body: RouteUpdate,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     r = await db.get(Route, route_id)
-    if r is None or r.scenic_area_id != settings.scenic_area_id:
+    if r is None or r.scenic_area_id != scenic_area_id:
         raise HTTPException(status_code=404, detail={"error": {"code": "NOT_FOUND", "message": "路线不存在"}})
 
     update_data = body.model_dump(exclude_unset=True)
@@ -229,9 +258,13 @@ async def update_route(route_id: str, body: RouteUpdate, db: AsyncSession = Depe
 
 
 @router.delete("/routes/{route_id}")
-async def delete_route(route_id: str, db: AsyncSession = Depends(get_db)):
+async def delete_route(
+    route_id: str,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     r = await db.get(Route, route_id)
-    if r is None or r.scenic_area_id != settings.scenic_area_id:
+    if r is None or r.scenic_area_id != scenic_area_id:
         raise HTTPException(status_code=404, detail={"error": {"code": "NOT_FOUND", "message": "路线不存在"}})
 
     await db.execute(delete(RouteAttraction).where(RouteAttraction.route_id == route_id))
@@ -241,7 +274,11 @@ async def delete_route(route_id: str, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/routes/import")
-async def import_routes(body: ImportRoutesRequest, db: AsyncSession = Depends(get_db)):
+async def import_routes(
+    body: ImportRoutesRequest,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     created = 0
     skipped = 0
     for item in body.routes:
@@ -251,7 +288,7 @@ async def import_routes(body: ImportRoutesRequest, db: AsyncSession = Depends(ge
             continue
         r = Route(
             id=item.id,
-            scenic_area_id=settings.scenic_area_id,
+            scenic_area_id=scenic_area_id,
             name=item.name,
             tags=json.dumps(item.tags, ensure_ascii=False),
             duration_hours=item.duration_hours,

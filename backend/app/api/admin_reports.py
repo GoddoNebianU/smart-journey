@@ -2,7 +2,7 @@ import json
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,29 +25,34 @@ from app.schemas.report import (
 
 router = APIRouter(prefix="/api/admin", tags=["admin-reports"], dependencies=[Depends(verify_api_key)])
 
+MAX_IMAGE_SIZE = 10 * 1024 * 1024
+
 
 @router.get("/dashboard", response_model=DashboardResponse)
-async def get_dashboard(db: AsyncSession = Depends(get_db)):
+async def get_dashboard(
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     from datetime import date
 
     today = date.today()
 
     sessions_stmt = select(func.count()).select_from(Session).where(
-        Session.scenic_area_id == settings.scenic_area_id,
+        Session.scenic_area_id == scenic_area_id,
         func.date(Session.started_at) == today,
     )
     sessions_result = await db.execute(sessions_stmt)
     today_sessions = sessions_result.scalar() or 0
 
     online_stmt = select(func.count()).select_from(Session).where(
-        Session.scenic_area_id == settings.scenic_area_id,
+        Session.scenic_area_id == scenic_area_id,
         Session.ended_at.is_(None),
     )
     online_result = await db.execute(online_stmt)
     online_visitors = online_result.scalar() or 0
 
     stat_stmt = select(DailyStat).where(
-        DailyStat.scenic_area_id == settings.scenic_area_id,
+        DailyStat.scenic_area_id == scenic_area_id,
         DailyStat.date == today,
     )
     stat_result = await db.execute(stat_stmt)
@@ -64,7 +69,7 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
 
     trend_stmt = (
         select(DailyStat)
-        .where(DailyStat.scenic_area_id == settings.scenic_area_id)
+        .where(DailyStat.scenic_area_id == scenic_area_id)
         .order_by(DailyStat.date.desc())
         .limit(30)
     )
@@ -76,7 +81,11 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
         sat = 0.0
         if (s.positive_count + s.negative_count) > 0:
             sat = round(s.positive_count / (s.positive_count + s.negative_count), 2)
-        trend_items.append(TrendItem(date=s.date.isoformat(), satisfaction=sat, sessions=s.total_sessions))
+        trend_items.append(TrendItem(
+            date=s.date.isoformat(),
+            sessions=s.total_sessions,
+            satisfaction=sat,
+        ))
 
     return DashboardResponse(
         today={
@@ -90,7 +99,10 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/reports/sentiment", response_model=SentimentResponse)
-async def get_sentiment_report(db: AsyncSession = Depends(get_db)):
+async def get_sentiment_report(
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     from datetime import date, timedelta
 
     end_date = date.today()
@@ -99,7 +111,7 @@ async def get_sentiment_report(db: AsyncSession = Depends(get_db)):
     stmt = (
         select(DailyStat)
         .where(
-            DailyStat.scenic_area_id == settings.scenic_area_id,
+            DailyStat.scenic_area_id == scenic_area_id,
             DailyStat.date >= start_date,
             DailyStat.date <= end_date,
         )
@@ -121,10 +133,13 @@ async def get_sentiment_report(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/reports/keywords")
-async def get_keywords_report(db: AsyncSession = Depends(get_db)):
+async def get_keywords_report(
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     stmt = (
         select(DailyStat)
-        .where(DailyStat.scenic_area_id == settings.scenic_area_id)
+        .where(DailyStat.scenic_area_id == scenic_area_id)
         .order_by(DailyStat.date.desc())
         .limit(30)
     )
@@ -145,14 +160,21 @@ async def get_keywords_report(db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/reports/generate")
-async def generate_report(body: ReportRequest, db: AsyncSession = Depends(get_db)):
+async def generate_report(
+    body: ReportRequest,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     raise NotImplementedError("Report generation service not wired yet")
 
 
 @router.get("/avatar", response_model=AvatarConfigResponse)
-async def get_avatar_config(db: AsyncSession = Depends(get_db)):
+async def get_avatar_config(
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     stmt = select(AvatarConfig).where(
-        AvatarConfig.scenic_area_id == settings.scenic_area_id,
+        AvatarConfig.scenic_area_id == scenic_area_id,
         AvatarConfig.is_active == True,
     ).limit(1)
     result = await db.execute(stmt)
@@ -172,9 +194,13 @@ async def get_avatar_config(db: AsyncSession = Depends(get_db)):
 
 
 @router.put("/avatar")
-async def update_avatar_config(body: AvatarConfigUpdate, db: AsyncSession = Depends(get_db)):
+async def update_avatar_config(
+    body: AvatarConfigUpdate,
+    scenic_area_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
     stmt = select(AvatarConfig).where(
-        AvatarConfig.scenic_area_id == settings.scenic_area_id,
+        AvatarConfig.scenic_area_id == scenic_area_id,
         AvatarConfig.is_active == True,
     ).limit(1)
     result = await db.execute(stmt)
@@ -183,7 +209,7 @@ async def update_avatar_config(body: AvatarConfigUpdate, db: AsyncSession = Depe
     if config is None:
         config = AvatarConfig(
             id=str(uuid.uuid4()),
-            scenic_area_id=settings.scenic_area_id,
+            scenic_area_id=scenic_area_id,
         )
         db.add(config)
         await db.flush()
@@ -199,6 +225,7 @@ async def update_avatar_config(body: AvatarConfigUpdate, db: AsyncSession = Depe
 @router.post("/avatar/image")
 async def upload_avatar_image(
     file: UploadFile = File(...),
+    scenic_area_id: str = Query(...),
     db: AsyncSession = Depends(get_db),
 ):
     if not file.filename:
@@ -224,7 +251,7 @@ async def upload_avatar_image(
     avatar_url = f"/static/avatar/{filename}"
 
     stmt = select(AvatarConfig).where(
-        AvatarConfig.scenic_area_id == settings.scenic_area_id,
+        AvatarConfig.scenic_area_id == scenic_area_id,
         AvatarConfig.is_active == True,
     ).limit(1)
     result = await db.execute(stmt)
@@ -235,6 +262,3 @@ async def upload_avatar_image(
         await db.commit()
 
     return {"status": "ok", "avatar_url": avatar_url}
-
-
-MAX_IMAGE_SIZE = 10 * 1024 * 1024

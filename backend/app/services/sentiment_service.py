@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 import json
-import logging
 
 import httpx
+from loguru import logger
 
 from app.config import settings
 from app.database import async_session
 from app.models import InteractionLog
 
-logger = logging.getLogger(__name__)
 
 SENTIMENT_PROMPT = "判断以下游客消息的情感倾向，只回复一个词：positive、neutral 或 negative。\n\n游客消息：{content}"
 VALID_LABELS = {"positive", "neutral", "negative"}
@@ -21,13 +20,15 @@ async def analyze_sentiment(log_id: str, content: str) -> None:
         if label not in VALID_LABELS:
             label = "neutral"
 
+        logger.debug(f"情感分类结果: log_id={log_id}, sentiment={label}")
+
         async with async_session() as db:
             from sqlalchemy import select, update
             stmt = update(InteractionLog).where(InteractionLog.id == log_id).values(sentiment=label)
             await db.execute(stmt)
             await db.commit()
     except Exception:
-        logger.exception("Sentiment analysis failed for log %s", log_id)
+        logger.exception(f"情感分析异常: log_id={log_id}")
 
 
 def fire_and_forget(log_id: str, content: str) -> None:
@@ -43,7 +44,7 @@ async def _safe_analyze(log_id: str, content: str) -> None:
     try:
         await analyze_sentiment(log_id, content)
     except Exception:
-        logger.exception("Sentiment analysis error for log %s", log_id)
+        logger.exception(f"情感分析异常: log_id={log_id}")
 
 
 async def _call_llm(content: str) -> str:

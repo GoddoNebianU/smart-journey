@@ -5,7 +5,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.config import settings
 from app.database import get_db
 from app.models.attraction import Attraction
 from app.models.route import Route, RouteAttraction
@@ -68,16 +67,14 @@ def _route_to_item(r: Route, score: float | None = None) -> RouteItem:
 
 @router.get("/routes", response_model=RouteListResponse)
 async def list_routes(
-    scenic_area_id: str = Query(default=...),
+    scenic_area_id: str = Query(...),
     tags: str | None = Query(default=None),
     max_duration: float | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ):
-    area_id = scenic_area_id or settings.scenic_area_id
-
     stmt = (
         select(Route)
-        .where(Route.scenic_area_id == area_id, Route.is_active == True)
+        .where(Route.scenic_area_id == scenic_area_id, Route.is_active == True)
         .options(selectinload(Route.attractions).selectinload(RouteAttraction.attraction))
         .order_by(Route.sort_order, Route.id)
     )
@@ -99,7 +96,7 @@ async def list_routes(
             overlap = len(set(route_tags) & set(filter_tags))
             if overlap == 0:
                 continue
-            score = round(overlap / len(set(filter_tags) | set(route_tags)), 2)
+            score = round(overlap / len(filter_tags), 2)
 
         items.append(_route_to_item(r, score))
 
@@ -111,14 +108,12 @@ async def list_routes(
 @router.get("/routes/{route_id}", response_model=RouteDetail)
 async def get_route(
     route_id: str,
-    scenic_area_id: str = Query(default=None),
+    scenic_area_id: str = Query(...),
     db: AsyncSession = Depends(get_db),
 ):
-    area_id = scenic_area_id or settings.scenic_area_id
-
     stmt = (
         select(Route)
-        .where(Route.id == route_id, Route.scenic_area_id == area_id, Route.is_active == True)
+        .where(Route.id == route_id, Route.scenic_area_id == scenic_area_id, Route.is_active == True)
         .options(selectinload(Route.attractions).selectinload(RouteAttraction.attraction))
     )
     result = await db.execute(stmt)

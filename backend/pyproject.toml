@@ -23,3 +23,9 @@ dependencies = [
     "ruff>=0.15.16",
     "sqlalchemy[asyncio]>=2.0.50",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "strict"
+markers = [
+    "integration: marks tests that call real external APIs",
+]

@@ -1,17 +1,15 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 from collections import deque
 from collections.abc import AsyncIterator
 
+from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.avatar.engine import AvatarEngine, MockAvatarEngine
 from app.models import AvatarConfig
-
-logger = logging.getLogger(__name__)
 
 PRE_BUFFER = 5
 MAX_QUEUE = 30
@@ -70,7 +68,7 @@ async def generate_frames(
             yield buffer.popleft()
 
     except Exception:
-        logger.exception("Avatar frame generation failed")
+        logger.exception("帧生成失败")
         if buffer:
             while buffer:
                 yield buffer.popleft()
@@ -86,5 +84,5 @@ async def generate_frames_graceful(
         async for frame in generate_frames(audio_data, avatar_image_path, fps):
             yield frame
     except Exception:
-        logger.warning("Avatar engine unavailable, skipping video frames")
+        logger.warning("引擎不可用，跳过视频帧")
         return

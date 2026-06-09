@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import re
+import time
 from collections.abc import AsyncIterator
+
+from loguru import logger
 
 from app.core.voice.asr_client import ASRClient, ASRError
 from app.core.voice.tts_client import TTSClient, TTSError
@@ -41,9 +44,14 @@ def _get_tts() -> TTSClient:
 
 async def asr(audio_data: bytes, audio_format: str = "wav") -> str:
     client = _get_asr()
+    t0 = time.time()
     try:
-        return await client.transcribe(audio_data, format=audio_format)
+        text = await client.transcribe(audio_data, format=audio_format)
+        elapsed = time.time() - t0
+        logger.info(f"ASR 识别成功: 文本长度={len(text)}, 耗时={elapsed:.3f}s")
+        return text
     except ASRError:
+        logger.error(f"ASR 识别失败")
         return ""
 
 
@@ -59,9 +67,13 @@ async def tts_sentence_scheduler(
         if not sentence.strip():
             return
         try:
+            audio_size = 0
             async for chunk in tts.synthesize(sentence, voice=voice, speed=speed, stream=True):
+                audio_size += len(chunk)
                 yield chunk
+            logger.info(f"TTS 合成成功: 音频大小={audio_size} 字节")
         except TTSError:
+            logger.error(f"TTS 合成失败: sentence='{sentence[:30]}'")
             return
 
     async for token in text_stream:

@@ -3,12 +3,13 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 
 import httpx
+from loguru import logger
 
 from app.config import settings
 from app.core.cache import AnswerCache
 from app.core.rag.bm25_index import BM25Index
 from app.core.rag.faiss_index import FaissIndex
-from app.core.rag.prompt import SYSTEM_PROMPT, build_user_prompt
+from app.core.rag.prompt import SYSTEM_PROMPT, build_general_prompt, build_user_prompt
 from app.database import async_session
 from app.models import DocChunk, KnowledgeDoc
 
@@ -55,20 +56,41 @@ async def build_index() -> None:
 
     if not _chunks_data:
         _index_built = True
+        logger.info(f"RAG 索引构建完成: chunk 数量=0")
         return
 
     texts = [c["content"] for c in _chunks_data]
     _bm25.build(texts)
     await _faiss.build(texts)
     _index_built = True
+    logger.info(f"RAG 索引构建完成: chunk 数量={len(_chunks_data)}")
 
 
 async def query(
     question: str,
     history: list[dict] | None = None,
+    scenic_area_id: str | None = None,
 ) -> AsyncIterator[str]:
+    area_name = "景区"
+    assistant_name = "导览助手"
+    if scenic_area_id:
+        async with async_session() as db:
+            from sqlalchemy import select
+            from app.models import ScenicArea, AvatarConfig
+            area_result = await db.execute(select(ScenicArea).where(ScenicArea.id == scenic_area_id))
+            area = area_result.scalar_one_or_none()
+            if area:
+                area_name = area.name
+            avatar_result = await db.execute(
+                select(AvatarConfig).where(AvatarConfig.scenic_area_id == scenic_area_id, AvatarConfig.is_active == True).limit(1)
+            )
+            avatar = avatar_result.scalar_one_or_none()
+            if avatar and avatar.name:
+                assistant_name = avatar.name
+
     cached = _answer_cache.get(question)
     if cached is not None:
+        logger.debug(f"RAG 缓存命中: question='{question[:50]}'")
         yield cached
         return
 
@@ -80,7 +102,9 @@ async def query(
     faiss_ids, faiss_scores = await _faiss.query(question, top_k=TOP_K)
 
     if not faiss_ids or faiss_scores[0] < RELEVANCE_THRESHOLD:
-        yield FALLBACK_LOW_REL
+        logger.info(f"RAG 检索无命中，降级为通用对话: question='{question[:50]}'")
+        async for token in _stream_llm_general(question, history, area_name, assistant_name):
+            yield token
         return
 
     rrf_scores: dict[int, float] = {}
@@ -101,10 +125,15 @@ async def query(
             break
 
     if not candidates:
-        yield FALLBACK_LOW_REL
+        logger.info(f"RAG 检索无命中（候选过滤后），降级为通用对话: question='{question[:50]}'")
+        async for token in _stream_llm_general(question, history, area_name, assistant_name):
+            yield token
         return
 
     user_prompt = build_user_prompt(candidates, question, history)
+
+    top_score = faiss_scores[0] if faiss_scores else 0.0
+    logger.debug(f"RAG 检索命中: {len(candidates)} 条, 最高分={top_score:.3f}")
 
     full_text = ""
     try:
@@ -113,11 +142,51 @@ async def query(
             yield token
     except Exception:
         if not full_text:
+            logger.error(f"LLM 调用失败: question='{question[:50]}'")
             yield FALLBACK_ERROR
         return
 
     top_score = faiss_scores[0] if faiss_scores else 0.0
     _answer_cache.set(question, full_text, relevance=top_score)
+
+
+async def _stream_llm_general(question: str, history: list[dict] | None = None, area_name: str = "景区", assistant_name: str = "导览助手") -> AsyncIterator[str]:
+    messages = [{"role": "system", "content": build_general_prompt(area_name, assistant_name)}]
+    if history:
+        for msg in history:
+            messages.append(msg)
+    messages.append({"role": "user", "content": question})
+
+    url = f"{settings.siliconflow_base_url}/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {settings.siliconflow_api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": settings.llm_model,
+        "messages": messages,
+        "temperature": 0.5,
+        "stream": True,
+    }
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        async with client.stream("POST", url, headers=headers, json=payload) as response:
+            response.raise_for_status()
+            async for line in response.aiter_lines():
+                if not line.startswith("data: "):
+                    continue
+                data_str = line[6:]
+                if data_str.strip() == "[DONE]":
+                    break
+                import json
+                try:
+                    chunk = json.loads(data_str)
+                    delta = chunk.get("choices", [{}])[0].get("delta", {})
+                    content = delta.get("content", "")
+                    if content:
+                        yield content
+                except json.JSONDecodeError:
+                    continue
 
 
 async def _stream_llm(user_prompt: str) -> AsyncIterator[str]:

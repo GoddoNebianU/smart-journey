@@ -9,6 +9,17 @@ SYSTEM_PROMPT = (
     "5. 如果涉及景点，提及景点的具体位置和特色"
 )
 
+def build_general_prompt(area_name: str = "景区", assistant_name: str = "导览助手") -> str:
+    return (
+        f"你是{area_name}的智能导览助手「{assistant_name}」。你正在为游客提供导览服务。\n"
+        "\n"
+        "规则：\n"
+        "1. 友好、简洁地回复游客的闲聊和问候\n"
+        "2. 回答使用中文\n"
+        "3. 如果游客的问题与景区有关但你不确定答案，建议他们询问具体景点或路线\n"
+        "4. 不要编造景区相关信息"
+    )
+
 
 def build_user_prompt(
     chunks: list[dict],
