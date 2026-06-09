@@ -1,3 +1,5 @@
+import { useRef, useEffect } from "react"
+
 interface MessageBubbleProps {
   type: "user" | "assistant"
   content: string
@@ -6,6 +8,16 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ type, content, audioUrl, isLatest }: MessageBubbleProps) {
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const playedRef = useRef(false)
+
+  useEffect(() => {
+    if (audioUrl && isLatest && audioRef.current && !playedRef.current) {
+      playedRef.current = true
+      audioRef.current.play().catch(() => {})
+    }
+  }, [audioUrl, isLatest])
+
   return (
     <div className={`flex ${type === "user" ? "justify-end" : "justify-start"}`}>
       <div
@@ -17,12 +29,7 @@ export function MessageBubble({ type, content, audioUrl, isLatest }: MessageBubb
       >
         <p className="whitespace-pre-wrap">{content}</p>
         {audioUrl && (
-          <audio 
-            controls 
-            className="mt-2 max-w-full" 
-            src={audioUrl} 
-            autoPlay={isLatest}
-          />
+          <audio ref={audioRef} className="hidden" src={audioUrl} />
         )}
       </div>
     </div>
