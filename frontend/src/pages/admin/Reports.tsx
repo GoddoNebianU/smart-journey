@@ -1,40 +1,65 @@
+import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { SentimentChart } from "@/components/admin/SentimentChart"
+import { KeywordCloud } from "@/components/admin/KeywordCloud"
+import { api } from "@/lib/api"
+
+interface SentimentData {
+  data: Array<{ date: string; positive: number; neutral: number; negative: number }>
+}
+
+interface KeywordData {
+  keywords: Array<{ word: string; count: number }>
+}
 
 export default function Reports() {
+  const [sentiment, setSentiment] = useState<SentimentData["data"]>([])
+  const [keywords, setKeywords] = useState<KeywordData["keywords"]>([])
+  const [generating, setGenerating] = useState(false)
+  const [generateError, setGenerateError] = useState<string | null>(null)
+
+  useEffect(() => {
+    api.get<{trend: SentimentData["data"]}>("/admin/reports/sentiment").then((data) => setSentiment(data.trend || [])).catch(() => {})
+    api.get<{keywords: KeywordData["keywords"]}>("/admin/reports/keywords").then((data) => setKeywords(data.keywords || [])).catch(() => {})
+  }, [])
+
+  const handleGenerate = async () => {
+    setGenerating(true)
+    setGenerateError(null)
+    try {
+      await api.post("/admin/reports/generate", {
+        start_date: new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
+        end_date: new Date().toISOString().slice(0, 10),
+      })
+    } catch {
+      setGenerateError("报告生成功能暂未开放，敬请期待")
+    } finally {
+      setGenerating(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">数据报告</h1>
-        <Button>生成报告</Button>
+        <div className="flex items-center gap-3">
+          {generateError && <span className="text-sm text-destructive">{generateError}</span>}
+          <Button onClick={handleGenerate} disabled={generating}>
+            {generating ? "生成中..." : "生成报告"}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-6">
         <Card className="p-6">
-          <h3 className="font-semibold mb-4">情感分布</h3>
-          <div className="flex gap-8 items-center justify-center h-48">
-            <div className="text-center">
-              <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center text-green-700 text-xl font-bold">85%</div>
-              <p className="text-sm mt-1">正面</p>
-            </div>
-            <div className="text-center">
-              <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 text-xl font-bold">12%</div>
-              <p className="text-sm mt-1">中性</p>
-            </div>
-            <div className="text-center">
-              <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-700 text-xl font-bold">3%</div>
-              <p className="text-sm mt-1">负面</p>
-            </div>
-          </div>
+          <h3 className="font-semibold mb-4">情感分析</h3>
+          <SentimentChart trend={sentiment.length > 0 ? sentiment : undefined} />
         </Card>
 
         <Card className="p-6">
           <h3 className="font-semibold mb-4">热门关键词</h3>
-          <div className="flex flex-wrap gap-2">
-            {["大佛", "梵宫", "九龙灌浴", "灵山", "拈花湾", "佛教", "文化", "表演", "禅意", "建筑"].map((w) => (
-              <span key={w} className="px-3 py-1 bg-muted rounded-full text-sm">{w}</span>
-            ))}
-          </div>
+          <KeywordCloud keywords={keywords.length > 0 ? keywords : undefined} />
         </Card>
       </div>
 

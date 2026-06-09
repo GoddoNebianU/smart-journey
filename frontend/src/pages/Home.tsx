@@ -1,108 +1,66 @@
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { useState } from "react"
-import { Link } from "react-router-dom"
+import { useEffect } from "react"
+import { useNavigate } from "react-router-dom"
+import { Card } from "@/components/ui/card"
+import { useScenicAreaStore } from "@/stores/scenicArea"
+import { api } from "@/lib/api"
 
 export default function Home() {
-  const [isHovered, setIsHovered] = useState(false)
+  const navigate = useNavigate()
+  const { scenicAreas, setScenicAreas, setScenicAreaId } = useScenicAreaStore()
+
+  useEffect(() => {
+    api.get<{ areas: Array<{ id: string; name: string; description: string; attraction_count: number }> }>("/scenic-areas")
+      .then((data) => {
+        setScenicAreas(data.areas || [])
+      })
+      .catch(() => {})
+  }, [])
+
+  function handleSelect(id: string) {
+    setScenicAreaId(id)
+    navigate("/chat")
+  }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="max-w-4xl w-full">
-        <div className="text-center mb-12">
-          <h1 className="text-5xl font-bold text-foreground mb-4">
-            欢迎来到灵山胜境智能导览
-          </h1>
-          <p className="text-xl text-muted-foreground mb-8">
-            体验AI驱动的智能导览服务，让您的游览更加精彩
-          </p>
+    <div className="flex flex-col items-center justify-center min-h-[80vh] gap-8">
+      <div className="text-center space-y-4">
+        <h1 className="text-5xl font-bold tracking-tight">智游天下</h1>
+        <p className="text-xl text-muted-foreground max-w-lg">
+          多模态数字人一站式智慧文旅系统
+        </p>
+        <p className="text-muted-foreground">请选择景区开始体验</p>
+      </div>
+
+      {scenicAreas.length === 0 && (
+        <p className="text-muted-foreground animate-pulse">正在加载景区列表...</p>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-4xl w-full px-4">
+        {scenicAreas.map((area) => (
+          <Card
+            key={area.id}
+            className="p-6 cursor-pointer hover:shadow-lg hover:border-primary transition-all"
+            onClick={() => handleSelect(area.id)}
+          >
+            <h3 className="text-lg font-semibold mb-2">{area.name}</h3>
+            <p className="text-sm text-muted-foreground line-clamp-2">{area.description}</p>
+            <p className="text-xs text-muted-foreground mt-3">{area.attraction_count} 个景点</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-6 mt-4 max-w-3xl">
+        <div className="p-4 text-center">
+          <div className="text-3xl mb-2">🗣️</div>
+          <h3 className="font-semibold text-sm">智能问答</h3>
         </div>
-
-        <div className="grid md:grid-cols-3 gap-6 mb-12">
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <CardTitle className="text-lg">智能对话</CardTitle>
-              <CardDescription>
-                与数字人导游实时对话，获取景点信息
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-32 bg-muted rounded-lg flex items-center justify-center">
-                <span className="text-4xl">💬</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button asChild>
-                <Link to="/chat">开始对话</Link>
-              </Button>
-            </CardFooter>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <CardTitle className="text-lg">路线推荐</CardTitle>
-              <CardDescription>
-                根据您的兴趣推荐最佳游览路线
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-32 bg-muted rounded-lg flex items-center justify-center">
-                <span className="text-4xl">🗺️</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button asChild variant="outline">
-                <Link to="/routes">查看路线</Link>
-              </Button>
-            </CardFooter>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <CardTitle className="text-lg">知识库</CardTitle>
-              <CardDescription>
-                探索景区丰富的历史文化知识
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-32 bg-muted rounded-lg flex items-center justify-center">
-                <span className="text-4xl">📚</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button asChild variant="outline">
-                <Link to="/routes">了解更多</Link>
-              </Button>
-            </CardFooter>
-          </Card>
+        <div className="p-4 text-center">
+          <div className="text-3xl mb-2">🗺️</div>
+          <h3 className="font-semibold text-sm">路线推荐</h3>
         </div>
-
-        <div className="bg-card rounded-lg p-8 text-center">
-          <h2 className="text-2xl font-semibold text-foreground mb-4">
-            为什么选择我们？
-          </h2>
-          <div className="grid md:grid-cols-4 gap-6">
-            <div>
-              <div className="text-3xl mb-2">🤖</div>
-              <h3 className="font-medium text-foreground">AI驱动</h3>
-              <p className="text-sm text-muted-foreground">智能对话与推荐</p>
-            </div>
-            <div>
-              <div className="text-3xl mb-2">🗺️</div>
-              <h3 className="font-medium text-foreground">精准导航</h3>
-              <p className="text-sm text-muted-foreground">个性化路线规划</p>
-            </div>
-            <div>
-              <div className="text-3xl mb-2">🎭</div>
-              <h3 className="font-medium text-foreground">数字人导览</h3>
-              <p className="text-sm text-muted-foreground">沉浸式体验</p>
-            </div>
-            <div>
-              <div className="text-3xl mb-2">📊</div>
-              <h3 className="font-medium text-foreground">数据分析</h3>
-              <p className="text-sm text-muted-foreground">游客行为洞察</p>
-            </div>
-          </div>
+        <div className="p-4 text-center">
+          <div className="text-3xl mb-2">🎙️</div>
+          <h3 className="font-semibold text-sm">语音交互</h3>
         </div>
       </div>
     </div>

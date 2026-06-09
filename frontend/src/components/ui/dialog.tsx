@@ -78,7 +78,7 @@ const DialogFooter = ({
       className
     )}
     {...props}
-  )
+  />
 )
 DialogFooter.displayName = "DialogFooter"
 

@@ -5,15 +5,14 @@ interface Message {
   type: "user" | "assistant"
   content: string
   timestamp: Date
-  audio?: string
+  audioUrl?: string
 }
 
-interface ChatStore {
+export interface ChatStore {
   messages: Message[]
-  isStreaming: boolean
+  isLoading: boolean
   isRecording: boolean
   isPlaying: boolean
-  audioQueue: string[]
   frameQueue: string[]
   capabilities: {
     asr: boolean
@@ -22,10 +21,9 @@ interface ChatStore {
   }
   wsConnected: boolean
   addMessage: (message: Omit<Message, "id" | "timestamp">) => void
-  setIsStreaming: (isStreaming: boolean) => void
+  setIsLoading: (isLoading: boolean) => void
   setIsRecording: (isRecording: boolean) => void
   setIsPlaying: (isPlaying: boolean) => void
-  addToAudioQueue: (audio: string) => void
   addToFrameQueue: (frame: string) => void
   setCapabilities: (capabilities: ChatStore["capabilities"]) => void
   setWsConnected: (connected: boolean) => void
@@ -34,10 +32,9 @@ interface ChatStore {
 
 export const useChatStore = create<ChatStore>((set) => ({
   messages: [],
-  isStreaming: false,
+  isLoading: false,
   isRecording: false,
   isPlaying: false,
-  audioQueue: [],
   frameQueue: [],
   capabilities: {
     asr: false,
@@ -56,11 +53,9 @@ export const useChatStore = create<ChatStore>((set) => ({
         },
       ],
     })),
-  setIsStreaming: (isStreaming) => set({ isStreaming }),
+  setIsLoading: (isLoading) => set({ isLoading }),
   setIsRecording: (isRecording) => set({ isRecording }),
   setIsPlaying: (isPlaying) => set({ isPlaying }),
-  addToAudioQueue: (audio) =>
-    set((state) => ({ audioQueue: [...state.audioQueue, audio] })),
   addToFrameQueue: (frame) =>
     set((state) => ({ frameQueue: [...state.frameQueue, frame] })),
   setCapabilities: (capabilities) => set({ capabilities }),

@@ -1,32 +1,45 @@
+import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { api } from "@/lib/api"
 
 interface Attraction {
   id: string
   name: string
-  sort_order: number
+  description: string | null
+  position: string | null
+  parameters: string | null
+  function: string | null
+  culture: string | null
+  highlights: string | null
+  show_info: string | null
+  remarks: string | null
+  tags: string[]
 }
 
-const DEMO: Record<string, { name: string; description: string; duration: number; attractions: Attraction[] }> = {
-  "R-001": {
-    name: "经典朝拜线",
-    description: "灵山经典朝拜路线，涵盖大佛、九龙灌浴、梵宫等核心景点。",
-    duration: 4,
-    attractions: [
-      { id: "LS-001", name: "灵山大佛", sort_order: 0 },
-      { id: "LS-002", name: "九龙灌浴", sort_order: 1 },
-      { id: "LS-003", name: "梵宫", sort_order: 2 },
-      { id: "LS-007", name: "天下第一掌", sort_order: 3 },
-    ],
-  },
+interface RouteDetailData {
+  route_id: string
+  name: string
+  description: string | null
+  duration_hours: number | null
+  tags: string[]
+  key_points: string | null
+  attractions: Attraction[]
 }
 
 export default function RouteDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const route = DEMO[id || ""]
+  const [route, setRoute] = useState<RouteDetailData | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!id) return
+    api.get<RouteDetailData>(`/routes/${id}`).then((data) => setRoute(data)).catch(() => {}).finally(() => setLoading(false))
+  }, [id])
+
+  if (loading) return <p className="text-center py-20 text-muted-foreground">加载中...</p>
 
   if (!route) {
     return (
@@ -48,25 +61,25 @@ export default function RouteDetail() {
       <div>
         <h1 className="text-2xl font-bold">{route.name}</h1>
         <p className="text-muted-foreground mt-2">{route.description}</p>
-        <p className="text-sm text-muted-foreground mt-1">预计游览时长：{route.duration}小时</p>
+        <p className="text-sm text-muted-foreground mt-1">预计游览时长：{route.duration_hours}小时</p>
       </div>
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold">景点顺序</h2>
-        {route.attractions
-          .sort((a, b) => a.sort_order - b.sort_order)
-          .map((attraction, index) => (
+      {route.attractions && route.attractions.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold">包含景点</h2>
+          {route.attractions.map((attraction, index) => (
             <Card key={attraction.id} className="p-4 flex items-center gap-4">
               <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
                 {index + 1}
               </div>
               <div>
                 <p className="font-medium">{attraction.name}</p>
-                <p className="text-sm text-muted-foreground">{attraction.id}</p>
+                {attraction.position && <p className="text-sm text-muted-foreground">{attraction.position}</p>}
               </div>
             </Card>
           ))}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
