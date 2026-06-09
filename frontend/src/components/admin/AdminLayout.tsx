@@ -72,7 +72,12 @@ export default function AdminLayout() {
           </Button>
         </Header>
         <Content style={{ margin: 24 }}>
-          <Outlet />
+          {scenicAreaId ? <Outlet /> : (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 400, color: "#999" }}>
+              <span style={{ fontSize: 48, marginBottom: 16, opacity: 0.3 }}>🏔️</span>
+              <p style={{ fontSize: 16 }}>请先选择一个景区开始管理</p>
+            </div>
+          )}
         </Content>
       </Layout>
     </Layout>
