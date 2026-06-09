@@ -1,11 +1,14 @@
-export function DigitalHuman() {
+export function DigitalHuman({ visible = false }: { visible?: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-4">
-      <h3 className="font-semibold">数字人</h3>
-      <div className="w-64 h-64 bg-muted rounded-lg flex items-center justify-center">
-        <span className="text-4xl">🤖</span>
+    <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
+      <div
+        className={`flex flex-col items-center gap-4 select-none transition-opacity duration-500 ${
+          visible ? "opacity-100" : "opacity-[0.06]"
+        }`}
+      >
+        <span className="text-[12rem] leading-none">🤖</span>
+        <p className="text-2xl text-foreground">数字人</p>
       </div>
-      <p className="text-sm text-muted-foreground">数字人形象将在此显示</p>
     </div>
   )
 }
