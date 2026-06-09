@@ -48,7 +48,7 @@ export default function Knowledge() {
     try {
       const { apiKey, scenicAreaId } = useAdminStore.getState()
       const areaParam = scenicAreaId ? `?scenic_area_id=${encodeURIComponent(scenicAreaId)}` : ""
-      await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api"}/admin/knowledge${areaParam}`, {
+      await fetch(`${import.meta.env.VITE_API_BASE_URL || "/api"}/admin/knowledge${areaParam}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey || ""}` },
         body: formData,
