@@ -8,28 +8,19 @@ FULL_VOICE_EXAMPLE = "FunAudioLLM/CosyVoice2-0.5B:alex"
 
 class TestMockTTSClient:
     @pytest.mark.asyncio
-    async def test_stream_mode_yields_chunks(self):
+    async def test_synthesize_yields_audio(self):
         client = MockTTSClient()
         chunks = []
-        async for chunk in client.synthesize("你好", stream=True):
+        async for chunk in client.synthesize("你好"):
             chunks.append(chunk)
-        assert len(chunks) == 3
+        assert len(chunks) >= 1
         assert all(isinstance(c, bytes) for c in chunks)
-
-    @pytest.mark.asyncio
-    async def test_non_stream_mode(self):
-        client = MockTTSClient()
-        chunks = []
-        async for chunk in client.synthesize("你好", stream=False):
-            chunks.append(chunk)
-        assert len(chunks) == 1
-        assert isinstance(chunks[0], bytes)
 
     @pytest.mark.asyncio
     async def test_yields_mp3_data(self):
         client = MockTTSClient()
         data = b""
-        async for chunk in client.synthesize("测试", stream=True):
+        async for chunk in client.synthesize("测试"):
             data += chunk
         assert data[:2] == b"\xff\xfb"
 
@@ -60,7 +51,7 @@ class TestTTSClientHttpMock:
 
         mock_response = AsyncMock()
         mock_response.status_code = 400
-        mock_response.aread = AsyncMock(return_value=b'{"error":"bad"}')
+        mock_response.text = '{"error":"bad"}'
         mock_response.aclose = AsyncMock()
 
         mock_http_client = AsyncMock()
@@ -86,14 +77,8 @@ class TestTTSClientHttpMock:
 
         mock_response = AsyncMock()
         mock_response.status_code = 200
-        mock_response.aiter_bytes = AsyncMock(return_value=AsyncMock())
+        mock_response.content = b"\xff\xfb\x90\x00" * 100
         mock_response.aclose = AsyncMock()
-
-        async def fake_aiter_bytes(chunk_size=4096):
-            return
-            yield
-
-        mock_response.aiter_bytes = fake_aiter_bytes
 
         mock_http_client = AsyncMock()
 
@@ -111,6 +96,7 @@ class TestTTSClientHttpMock:
                 break
 
         assert captured_payload["voice"] == "FunAudioLLM/CosyVoice2-0.5B:bella"
+        assert captured_payload["stream"] is False
 
 
 @pytest.mark.integration
@@ -125,14 +111,12 @@ class TestTTSClientRealAPI:
             model=settings.tts_model,
         )
         chunks = []
-        total_bytes = 0
-        async for chunk in client.synthesize("你好，欢迎来到景区", voice="alex", stream=True):
+        async for chunk in client.synthesize("你好，欢迎来到景区", voice="alex"):
             assert isinstance(chunk, bytes)
             assert len(chunk) > 0
             chunks.append(chunk)
-            total_bytes += len(chunk)
-        assert len(chunks) >= 1
-        assert total_bytes > 100
+        assert len(chunks) == 1
+        assert len(chunks[0]) > 100
 
     @pytest.mark.asyncio
     async def test_all_voices_work(self):
@@ -145,7 +129,7 @@ class TestTTSClientRealAPI:
         )
         for voice in VALID_VOICES:
             total = 0
-            async for chunk in client.synthesize("测试", voice=voice, stream=True):
+            async for chunk in client.synthesize("测试", voice=voice):
                 total += len(chunk)
             assert total > 0, f"voice={voice} returned 0 bytes"
 
@@ -162,18 +146,3 @@ class TestTTSClientRealAPI:
             async for _ in client.synthesize("测试", voice="nonexistent_voice"):
                 pass
         assert exc_info.value.status_code == 400
-
-    @pytest.mark.asyncio
-    async def test_non_stream_mode(self):
-        from app.config import settings
-
-        client = TTSClient(
-            api_key=settings.siliconflow_api_key,
-            base_url=settings.siliconflow_base_url,
-            model=settings.tts_model,
-        )
-        chunks = []
-        async for chunk in client.synthesize("你好", voice="alex", stream=False):
-            chunks.append(chunk)
-        assert len(chunks) == 1
-        assert len(chunks[0]) > 100

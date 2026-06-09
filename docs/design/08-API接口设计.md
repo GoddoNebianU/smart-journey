@@ -114,10 +114,10 @@ graph TB
 | message | 完整回复（文本 + 音频 URL） | `{"full_text": "...", "audio_url": "/api/audio/xxx.mp3"}` |
 | video_frame | 数字人视频帧 | `{"data": "<base64 JPEG>", "timestamp": 12345.67, "is_final": false}` |
 | error | 错误信息 | `{"code": "ASR_UNAVAILABLE", "message": "..."}` |
-| system | 系统通知 | `{"message": "会话已超时"}` |
+| system | 系统通知（仅语音识别结果） | `{"message": "语音识别结果：..."}` |
 | pong | 心跳响应 | `{}` |
 
-> **消息流程：** 用户发 `text` 或 `audio` → 后端等待 LLM 生成完整文本 + TTS 合成完整音频并保存为文件 → 一次性返回 `message`（含 `full_text` 和 `audio_url`）→ 前端同时展示文本并通过 `<audio>` 播放音频。音频文件通过 `GET /api/audio/{filename}` 端点提供。 |
+> **消息流程：** 用户发 `text` → 后端等待 LLM 生成完整文本 + TTS 合成完整音频并保存为文件 → 一次性返回 `message`。用户发 `audio` → 后端 ASR 识别 → 返回 `system`（识别结果文本）→ 再走 text 流程返回 `message`。
 
 ### 3.3 音频文件接口
 
@@ -160,6 +160,8 @@ graph TB
   ]
 }
 ```
+
+> **attractions 嵌套：** 每条路线内联其关联景点列表（id、name、position、highlights），前端无需额外请求即可渲染路线卡片。路线详情接口返回完整的景点信息（含 description、culture 等）。
 
 **`GET /api/routes/{route_id}`**
 

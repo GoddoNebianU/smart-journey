@@ -140,7 +140,7 @@ async def handle_text_input(
         )
 
         audio_chunks: list[bytes] = []
-        async for chunk in tts.synthesize(full_text, voice=voice, speed=speed, stream=False):
+        async for chunk in tts.synthesize(full_text, voice=voice, speed=speed):
             audio_chunks.append(chunk)
 
         if audio_chunks:

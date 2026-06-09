@@ -19,7 +19,6 @@ class TTSClientProtocol(Protocol):
         text: str,
         voice: str = "alex",
         speed: float = 1.0,
-        stream: bool = True,
     ) -> AsyncIterator[bytes]: ...
 
 
@@ -44,7 +43,6 @@ class TTSClient:
         text: str,
         voice: str = "alex",
         speed: float = 1.0,
-        stream: bool = True,
     ) -> AsyncIterator[bytes]:
         url = f"{self._base_url}/audio/speech"
         headers = {
@@ -57,29 +55,23 @@ class TTSClient:
             "voice": self._resolve_voice(voice),
             "response_format": "mp3",
             "speed": speed,
-            "stream": stream,
+            "stream": False,
         }
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             try:
                 request = client.build_request("POST", url, headers=headers, json=payload)
-                response = await client.send(request, stream=stream)
+                response = await client.send(request, stream=False)
             except httpx.RequestError as exc:
                 raise TTSError(f"TTS request failed: {exc}") from exc
 
             try:
                 if response.status_code != 200:
-                    body = await response.aread()
                     raise TTSError(
-                        f"TTS API returned {response.status_code}: {body.decode(errors='replace')}",
+                        f"TTS API returned {response.status_code}: {response.text}",
                         status_code=response.status_code,
                     )
-
-                if stream:
-                    async for chunk in response.aiter_bytes(chunk_size=4096):
-                        yield chunk
-                else:
-                    yield await response.aread()
+                yield response.content
             finally:
                 await response.aclose()
 

@@ -68,7 +68,7 @@ async def tts_sentence_scheduler(
             return
         try:
             audio_size = 0
-            async for chunk in tts.synthesize(sentence, voice=voice, speed=speed, stream=True):
+            async for chunk in tts.synthesize(sentence, voice=voice, speed=speed):
                 audio_size += len(chunk)
                 yield chunk
             logger.info(f"TTS 合成成功: 音频大小={audio_size} 字节")
