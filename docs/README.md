@@ -30,5 +30,6 @@ graph TD
 | [design/06-语音管线设计](./design/06-语音管线设计.md) | P6 | ASR + TTS + 流式策略 |
 | [design/07-数字人管线设计](./design/07-数字人管线设计.md) | P7 | 口型同步 + 帧渲染 |
 | [design/08-API 接口设计](./design/08-API接口设计.md) | P8 | REST + WebSocket 契约 |
-| [design/09-前端设计](./design/09-前端设计.md) | P9 | 页面 + 组件 + 状态 |
+| [design/09-1-前端设计（游客端）](./design/09-1-前端设计（游客端）.md) | P9 | 页面 + 布局 + 景区选择 + 游客端 |
+| [design/09-2-前端设计（管理端）](./design/09-2-前端设计（管理端）.md) | P9 | 管理端布局 + 页面 + Stores |
 | [design/10-部署与项目结构](./design/10-部署与项目结构.md) | P10 | Docker + 目录规范 |

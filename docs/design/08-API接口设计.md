@@ -10,6 +10,7 @@
 ```mermaid
 graph TB
     subgraph 游客端
+        scenic_list[GET /api/scenic-areas]
         tourist_ws[WebSocket /ws/chat]
         tourist_rest[GET /api/routes]
     end
@@ -20,7 +21,7 @@ graph TB
         avatar[数字人配置]
         analytics[分析报表]
     end
-    tourist_rest & tourist_ws --> be[FastAPI 后端]
+    scenic_list & tourist_rest & tourist_ws --> be[FastAPI 后端]
     auth & kb & data & avatar & analytics --> be
 ```
 
@@ -32,7 +33,7 @@ graph TB
 
 | 项目 | 方案 | 说明 |
 |------|------|------|
-| 认证方式 | API Key（静态令牌） | 单租户模式，无需复杂用户体系 |
+| 认证方式 | API Key（静态令牌） | 管理端访问控制 |
 | 传递方式 | `Authorization: Bearer <API_KEY>` | Header 传递 |
 | 配置 | 环境变量 `ADMIN_API_KEY` | Docker 部署时注入 |
 | 游客端 | 无需鉴权 | 公开访问 |
@@ -47,7 +48,28 @@ graph TB
 
 ## 三、游客端接口
 
-### 3.1 WebSocket 对话接口
+### 3.1 景区列表接口
+
+**`GET /api/scenic-areas`**
+
+返回系统中所有已录入的景区列表，供游客端选择目标景区。选择后，后续请求（对话、路线推荐）均携带对应 `scenic_area_id`。
+
+**响应：**
+
+```json
+{
+  "areas": [
+    {
+      "id": "lingshan",
+      "name": "灵山胜境",
+      "description": "国家5A级旅游景区",
+      "attraction_count": 12
+    }
+  ]
+}
+```
+
+### 3.2 WebSocket 对话接口
 
 **`WS /ws/chat`**
 
@@ -89,15 +111,27 @@ graph TB
 | type | 说明 | data 格式 |
 |------|------|-----------|
 | connected | 连接建立成功（握手响应） | `{"capabilities": {"asr_available": true, ...}}` |
-| text_delta | LLM 流式文本片段 | `{"content": "灵山大佛", "index": 1}` |
-| text_done | 文本生成完毕 | `{"full_text": "..."}` |
-| audio | TTS 音频片段 | `{"data": "<base64 MP3>", "index": 1, "is_final": false}` |
+| message | 完整回复（文本 + 音频 URL） | `{"full_text": "...", "audio_url": "/api/audio/xxx.mp3"}` |
 | video_frame | 数字人视频帧 | `{"data": "<base64 JPEG>", "timestamp": 12345.67, "is_final": false}` |
 | error | 错误信息 | `{"code": "ASR_UNAVAILABLE", "message": "..."}` |
 | system | 系统通知 | `{"message": "会话已超时"}` |
 | pong | 心跳响应 | `{}` |
 
-### 3.2 路线推荐接口
+> **消息流程：** 用户发 `text` 或 `audio` → 后端等待 LLM 生成完整文本 + TTS 合成完整音频并保存为文件 → 一次性返回 `message`（含 `full_text` 和 `audio_url`）→ 前端同时展示文本并通过 `<audio>` 播放音频。音频文件通过 `GET /api/audio/{filename}` 端点提供。 |
+
+### 3.3 音频文件接口
+
+**`GET /api/audio/{filename}`**
+
+返回 TTS 生成的音频文件。前端通过 `<audio>` 标签直接播放。
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| filename | path | 是 | 音频文件名（UUID.mp3） |
+
+**响应：** `Content-Type: audio/mpeg`，直接返回 MP3 二进制流。
+
+### 3.4 路线推荐接口
 
 **`GET /api/routes`**
 
@@ -149,7 +183,7 @@ graph TB
 
 ### 4.2 知识库管理（A1）
 
-> **注意**：单租户模式下，`scenic_area_id` 由环境变量 `SCENIC_AREA_ID` 注入，管理端接口无需传递。
+所有管理端接口通过 query 参数 `scenic_area_id` 指定操作的目标景区。
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -292,6 +326,7 @@ graph TB
 
 | 本文档接口 | 依赖上游设计 | 说明 |
 |------------|-------------|------|
+| GET /api/scenic-areas | P3 数据设计 | 景区表查询 |
 | WS /ws/chat | P4 RAG + P6 语音 + P7 数字人 | 三管线消息汇聚 |
 | GET /api/routes | P5 推荐引擎 | 标签匹配算法 |
 | /api/admin/knowledge | P3 知识库构建 | 文档状态机 |
