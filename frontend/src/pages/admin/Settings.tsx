@@ -3,7 +3,6 @@ import { Card, Button, Form, Input, Select, Slider, Upload, Typography, Space, m
 import { UploadOutlined } from "@ant-design/icons"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
-import { useScenicAreaStore } from "@/stores/scenicArea"
 
 interface AvatarConfig {
   id: string
@@ -51,7 +50,7 @@ export default function Settings() {
   const handleImageUpload = async (file: File) => {
     const formData = new FormData()
     formData.append("image", file)
-    const { scenicAreaId } = useScenicAreaStore.getState()
+    const { apiKey, scenicAreaId } = useAdminStore.getState()
     const areaParam = scenicAreaId ? `?scenic_area_id=${encodeURIComponent(scenicAreaId)}` : ""
     try {
       await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api"}/admin/avatar/image${areaParam}`, {

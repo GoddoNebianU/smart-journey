@@ -1,14 +1,14 @@
+import { useEffect } from "react"
 import { useNavigate, useLocation, Outlet } from "react-router-dom"
-import { Layout, Menu, Button } from "antd"
+import { Layout, Menu, Button, Select } from "antd"
 import {
   DashboardOutlined,
   BookOutlined,
   DatabaseOutlined,
   BarChartOutlined,
   SettingOutlined,
-  LogoutOutlined,
 } from "@ant-design/icons"
-import { useScenicAreaStore } from "../../stores/scenicArea"
+import { useAdminStore } from "../../stores/admin"
 
 const { Header, Sider, Content } = Layout
 
@@ -23,13 +23,13 @@ const ADMIN_MENU_ITEMS = [
 export default function AdminLayout() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { scenicAreaId, scenicAreas, clearScenicAreaId } = useScenicAreaStore()
-  const currentArea = scenicAreas.find((a) => a.id === scenicAreaId)
+  const { scenicAreaId, scenicAreas, setScenicAreaId, loadScenicAreas } = useAdminStore()
 
-  function handleExit() {
-    clearScenicAreaId()
-    navigate("/")
-  }
+  useEffect(() => {
+    if (scenicAreas.length === 0) {
+      loadScenicAreas()
+    }
+  }, [scenicAreas.length, loadScenicAreas])
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -58,20 +58,18 @@ export default function AdminLayout() {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ fontWeight: 500 }}>管理端</span>
-            {currentArea && (
-              <span style={{ color: "#888", fontSize: 13 }}>
-                当前景区：{currentArea.name}
-              </span>
-            )}
+            <Select
+              value={scenicAreaId}
+              placeholder="选择景区"
+              style={{ width: 180 }}
+              onChange={setScenicAreaId}
+              options={scenicAreas.map((a) => ({ value: a.id, label: a.name }))}
+              allowClear={false}
+            />
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <Button type="link" onClick={() => navigate("/chat")}>
-              返回游客端
-            </Button>
-            <Button type="text" icon={<LogoutOutlined />} onClick={handleExit}>
-              退出景区
-            </Button>
-          </div>
+          <Button type="link" onClick={() => navigate("/chat")}>
+            返回游客端
+          </Button>
         </Header>
         <Content style={{ margin: 24 }}>
           <Outlet />

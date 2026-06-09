@@ -5,7 +5,6 @@ import type { UploadProps } from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
-import { useScenicAreaStore } from "@/stores/scenicArea"
 
 interface DocItem {
   id: string
@@ -47,8 +46,7 @@ export default function Knowledge() {
     const formData = new FormData()
     formData.append("file", file as Blob)
     try {
-      const { apiKey } = useAdminStore.getState()
-      const { scenicAreaId } = useScenicAreaStore.getState()
+      const { apiKey, scenicAreaId } = useAdminStore.getState()
       const areaParam = scenicAreaId ? `?scenic_area_id=${encodeURIComponent(scenicAreaId)}` : ""
       await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api"}/admin/knowledge${areaParam}`, {
         method: "POST",
