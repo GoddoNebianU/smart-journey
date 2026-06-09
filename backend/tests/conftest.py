@@ -38,8 +38,6 @@ async def db():
 @pytest.fixture
 def mock_settings():
     with patch("app.config.settings") as mock:
-        mock.scenic_area_id = "lingshan"
-        mock.scenic_area_name = "灵山胜境"
         mock.siliconflow_api_key = "test-key"
         mock.siliconflow_base_url = "https://api.siliconflow.cn/v1"
         mock.admin_api_key = "test-admin-key"
