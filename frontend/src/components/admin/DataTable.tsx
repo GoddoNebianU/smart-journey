@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import { Button } from "@/components/ui/button"
+import { Table, Button, Space } from "antd"
+import type { ColumnsType } from "antd/es/table"
 
 interface Column<T> {
   key: keyof T | string
@@ -15,46 +16,33 @@ interface DataTableProps<T> {
 }
 
 export function DataTable<T extends Record<string, unknown>>({ columns, data, onEdit, onDelete }: DataTableProps<T>) {
+  const antColumns: ColumnsType<T> = columns.map((col) => ({
+    title: col.header,
+    dataIndex: col.key as string,
+    key: String(col.key),
+    render: col.render ? (_: unknown, record: T) => col.render!(record) : undefined,
+  }))
+
+  if (onEdit || onDelete) {
+    antColumns.push({
+      title: "操作",
+      key: "action",
+      render: (_: unknown, record: T) => (
+        <Space>
+          {onEdit && <Button type="link" size="small" onClick={() => onEdit(record)}>编辑</Button>}
+          {onDelete && <Button type="link" size="small" danger onClick={() => onDelete(record)}>删除</Button>}
+        </Space>
+      ),
+    })
+  }
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b">
-            {columns.map((col) => (
-              <th key={String(col.key)} className="text-left p-3 font-medium text-muted-foreground">
-                {col.header}
-              </th>
-            ))}
-            {(onEdit || onDelete) && <th className="text-left p-3 font-medium text-muted-foreground">操作</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row, i) => (
-            <tr key={i} className="border-b hover:bg-muted/50">
-              {columns.map((col) => (
-                <td key={String(col.key)} className="p-3">
-                  {col.render ? col.render(row) : String(row[col.key] ?? "")}
-                </td>
-              ))}
-              {(onEdit || onDelete) && (
-                <td className="p-3">
-                  <div className="flex gap-2">
-                    {onEdit && <Button variant="ghost" size="sm" onClick={() => onEdit(row)}>编辑</Button>}
-                    {onDelete && <Button variant="ghost" size="sm" onClick={() => onDelete(row)}>删除</Button>}
-                  </div>
-                </td>
-              )}
-            </tr>
-          ))}
-          {data.length === 0 && (
-            <tr>
-              <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="p-8 text-center text-muted-foreground">
-                暂无数据
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+    <Table
+      columns={antColumns}
+      dataSource={data}
+      rowKey={(_, index) => String(index ?? 0)}
+      pagination={false}
+      locale={{ emptyText: "暂无数据" }}
+    />
   )
 }

@@ -20,23 +20,9 @@ export function HomeLayout({ children }: AppLayoutProps) {
 export function TouristLayout({ children }: AppLayoutProps) {
   return (
     <div className="flex h-screen bg-background">
-      <Sidebar variant="tourist" />
+      <Sidebar />
       <div className="flex-1 flex flex-col">
         <Header variant="tourist" />
-        <main className="flex-1 overflow-auto p-6">
-          {children}
-        </main>
-      </div>
-    </div>
-  )
-}
-
-export function AdminLayout({ children }: AppLayoutProps) {
-  return (
-    <div className="flex h-screen bg-background">
-      <Sidebar variant="admin" />
-      <div className="flex-1 flex flex-col">
-        <Header variant="admin" />
         <main className="flex-1 overflow-auto p-6">
           {children}
         </main>

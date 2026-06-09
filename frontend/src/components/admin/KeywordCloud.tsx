@@ -1,3 +1,5 @@
+import { Tag } from "antd"
+
 interface KeywordCloudProps {
   keywords?: Array<{ word: string; count: number }>
 }
@@ -21,23 +23,21 @@ const DEFAULT_KEYWORDS = [
 ]
 
 export function KeywordCloud({ keywords = DEFAULT_KEYWORDS }: KeywordCloudProps) {
-  const maxCount = Math.max(...keywords.map((k) => k.count))
+  if (keywords.length === 0) {
+    return <div style={{ textAlign: "center", color: "#999", padding: 24 }}>暂无数据</div>
+  }
+
+  const maxCount = Math.max(...keywords.map((k) => k.count), 1)
 
   return (
-    <div className="flex flex-wrap gap-2 items-center justify-center">
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
       {keywords.map(({ word, count }) => {
         const ratio = count / maxCount
-        const size = ratio > 0.7 ? "text-xl font-bold" : ratio > 0.4 ? "text-base font-semibold" : "text-sm"
-        const opacity = Math.max(0.4, ratio)
+        const color = ratio > 0.7 ? "red" : ratio > 0.4 ? "blue" : "default"
         return (
-          <span
-            key={word}
-            className={`px-2 py-1 bg-muted rounded ${size}`}
-            style={{ opacity }}
-            title={`${word}: ${count}次`}
-          >
+          <Tag key={word} color={color} title={`${word}: ${count}次`}>
             {word}
-          </span>
+          </Tag>
         )
       })}
     </div>

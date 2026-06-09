@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { Card, Button, Input, Alert, Typography } from "antd"
+import { KeyOutlined } from "@ant-design/icons"
 import { useAdminStore } from "@/stores/admin"
 
 export default function Login() {
@@ -29,25 +29,25 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <Card className="p-8 w-full max-w-sm space-y-6">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold">管理后台登录</h1>
-          <p className="text-sm text-muted-foreground mt-2">请输入管理密钥</p>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5f5f5" }}>
+      <Card style={{ width: 400 }}>
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <Typography.Title level={3} style={{ margin: 0 }}>管理后台登录</Typography.Title>
+          <Typography.Text type="secondary" style={{ marginTop: 8, display: "block" }}>请输入管理密钥</Typography.Text>
         </div>
 
-        <input
-          type="password"
-          className="w-full rounded-md border px-3 py-2 text-sm"
+        <Input.Password
           placeholder="API Key"
           value={key}
           onChange={(e) => { setKey(e.target.value); setError("") }}
           onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+          prefix={<KeyOutlined />}
+          style={{ marginBottom: 16 }}
         />
 
-        {error && <p className="text-sm text-red-500 text-center">{error}</p>}
+        {error && <Alert description={error} type="error" showIcon style={{ marginBottom: 16 }} />}
 
-        <Button className="w-full" onClick={handleLogin}>
+        <Button type="primary" block onClick={handleLogin}>
           验证登录
         </Button>
       </Card>

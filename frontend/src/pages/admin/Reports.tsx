@@ -1,27 +1,20 @@
 import { useState, useEffect } from "react"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Card, Button, Row, Col, Typography, Alert, Space } from "antd"
 import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
 
-interface SentimentData {
-  data: Array<{ date: string; positive: number; neutral: number; negative: number }>
-}
-
-interface KeywordData {
-  keywords: Array<{ word: string; count: number }>
-}
-
 export default function Reports() {
-  const [sentiment, setSentiment] = useState<SentimentData["data"]>([])
-  const [keywords, setKeywords] = useState<KeywordData["keywords"]>([])
+  const [sentiment, setSentiment] = useState<Array<{ date: string; positive: number; neutral: number; negative: number }>>([])
+  const [keywords, setKeywords] = useState<Array<{ word: string; count: number }>>([])
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
 
   useEffect(() => {
-    api.get<{trend: SentimentData["data"]}>("/admin/reports/sentiment").then((data) => setSentiment(data.trend || [])).catch(() => {})
-    api.get<{keywords: KeywordData["keywords"]}>("/admin/reports/keywords").then((data) => setKeywords(data.keywords || [])).catch(() => {})
+    api.get<{ trend: Array<{ date: string; positive: number; neutral: number; negative: number }> }>("/admin/reports/sentiment")
+      .then((data) => setSentiment(data.trend || [])).catch(() => {})
+    api.get<{ keywords: Array<{ word: string; count: number }> }>("/admin/reports/keywords")
+      .then((data) => setKeywords(data.keywords || [])).catch(() => {})
   }, [])
 
   const handleGenerate = async () => {
@@ -40,34 +33,36 @@ export default function Reports() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">数据报告</h1>
-        <div className="flex items-center gap-3">
-          {generateError && <span className="text-sm text-destructive">{generateError}</span>}
-          <Button onClick={handleGenerate} disabled={generating}>
-            {generating ? "生成中..." : "生成报告"}
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+        <Typography.Title level={3} style={{ margin: 0 }}>数据报告</Typography.Title>
+        <Space>
+          {generateError && (
+            <Alert description={generateError} type="warning" showIcon closable />
+          )}
+          <Button type="primary" onClick={handleGenerate} loading={generating}>
+            生成报告
           </Button>
-        </div>
+        </Space>
       </div>
 
-      <div className="grid grid-cols-2 gap-6">
-        <Card className="p-6">
-          <h3 className="font-semibold mb-4">情感分析</h3>
-          <SentimentChart trend={sentiment.length > 0 ? sentiment : undefined} />
-        </Card>
+      <Row gutter={16}>
+        <Col span={12}>
+          <Card title="情感分析">
+            <SentimentChart trend={sentiment.length > 0 ? sentiment : undefined} />
+          </Card>
+        </Col>
+        <Col span={12}>
+          <Card title="热门关键词">
+            <KeywordCloud keywords={keywords.length > 0 ? keywords : undefined} />
+          </Card>
+        </Col>
+      </Row>
 
-        <Card className="p-6">
-          <h3 className="font-semibold mb-4">热门关键词</h3>
-          <KeywordCloud keywords={keywords.length > 0 ? keywords : undefined} />
-        </Card>
-      </div>
-
-      <Card className="p-6">
-        <h3 className="font-semibold mb-4">AI 建议</h3>
-        <p className="text-muted-foreground">
+      <Card title="AI 建议" style={{ marginTop: 16 }}>
+        <Typography.Text type="secondary">
           报告生成功能将基于情感分析和关键词统计，自动生成运营建议。请点击"生成报告"获取最新分析。
-        </p>
+        </Typography.Text>
       </Card>
     </div>
   )

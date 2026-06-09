@@ -1,14 +1,7 @@
 import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { DataTable } from "@/components/admin/DataTable"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog"
+import { Table, Button, Tag, Modal, Form, Input, InputNumber, Tabs, Space, message, Typography } from "antd"
+import { PlusOutlined, UploadOutlined } from "@ant-design/icons"
+import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
 
 interface Attraction {
@@ -17,7 +10,6 @@ interface Attraction {
   tags: string
   position: string
   description: string
-  [key: string]: unknown
 }
 
 interface RouteItem {
@@ -26,91 +18,105 @@ interface RouteItem {
   tags: string
   duration_hours: number
   description: string
-  [key: string]: unknown
 }
 
-const ATTRACTION_COLS = [
-  { key: "id" as const, header: "ID" },
-  { key: "name" as const, header: "名称" },
-  { key: "tags" as const, header: "标签", render: (row: Attraction) => {
-    try {
-      const tags = JSON.parse(row.tags || "[]")
-      return <div className="flex gap-1">{tags.map((t: string) => <Badge key={t} variant="secondary">{t}</Badge>)}</div>
-    } catch { return null }
-  }},
+const ATTRACTION_COLS: ColumnsType<Attraction> = [
+  { title: "ID", dataIndex: "id", key: "id" },
+  { title: "名称", dataIndex: "name", key: "name" },
+  {
+    title: "标签", dataIndex: "tags", key: "tags",
+    render: (tags: string) => {
+      try {
+        const parsed = JSON.parse(tags || "[]")
+        return <Space wrap>{parsed.map((t: string) => <Tag key={t}>{t}</Tag>)}</Space>
+      } catch { return null }
+    },
+  },
 ]
 
-const ROUTE_COLS = [
-  { key: "id" as const, header: "ID" },
-  { key: "name" as const, header: "名称" },
-  { key: "tags" as const, header: "标签", render: (row: RouteItem) => {
-    try {
-      const tags = JSON.parse(row.tags || "[]")
-      return <div className="flex gap-1">{tags.map((t: string) => <Badge key={t} variant="secondary">{t}</Badge>)}</div>
-    } catch { return null }
-  }},
-  { key: "duration_hours" as const, header: "时长", render: (row: RouteItem) => `${row.duration_hours}h` },
+const ROUTE_COLS: ColumnsType<RouteItem> = [
+  { title: "ID", dataIndex: "id", key: "id" },
+  { title: "名称", dataIndex: "name", key: "name" },
+  {
+    title: "标签", dataIndex: "tags", key: "tags",
+    render: (tags: string) => {
+      try {
+        const parsed = JSON.parse(tags || "[]")
+        return <Space wrap>{parsed.map((t: string) => <Tag key={t}>{t}</Tag>)}</Space>
+      } catch { return null }
+    },
+  },
+  { title: "时长", dataIndex: "duration_hours", key: "duration_hours", render: (v: number) => `${v}h` },
 ]
-
-const TABS = ["景点管理", "路线管理"] as const
-const EMPTY_ATTRACTION = { id: "", name: "", tags: "", position: "", description: "" }
-const EMPTY_ROUTE = { id: "", name: "", tags: "", duration_hours: 3, description: "" }
 
 export default function Data() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("景点管理")
+  const [tab, setTab] = useState("attractions")
   const [attractions, setAttractions] = useState<Attraction[]>([])
   const [routes, setRoutes] = useState<RouteItem[]>([])
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Attraction | RouteItem | null>(null)
-  const [formData, setFormData] = useState<Record<string, string | number>>(EMPTY_ATTRACTION)
+  const [form] = Form.useForm()
+
+  const isAttraction = tab === "attractions"
 
   const loadAttractions = () => {
-    api.get<{attractions: Attraction[]}>("/admin/attractions").then((d) => setAttractions(d.attractions || [])).catch(() => {})
+    api.get<{ attractions: Attraction[] }>("/admin/attractions").then((d) => setAttractions(d.attractions || [])).catch(() => {})
   }
   const loadRoutes = () => {
-    api.get<{routes: RouteItem[]}>("/admin/routes").then((d) => setRoutes(d.routes || [])).catch(() => {})
+    api.get<{ routes: RouteItem[] }>("/admin/routes").then((d) => setRoutes(d.routes || [])).catch(() => {})
   }
 
   useEffect(() => { loadAttractions(); loadRoutes() }, [])
 
   const openCreate = () => {
     setEditingItem(null)
-    setFormData(tab === "景点管理" ? { ...EMPTY_ATTRACTION } : { ...EMPTY_ROUTE })
-    setDialogOpen(true)
+    form.resetFields()
+    setModalOpen(true)
   }
 
-  const openEdit = (item: Record<string, string | number>) => {
-    setEditingItem(item as Attraction | RouteItem)
-    setFormData({ ...item })
-    setDialogOpen(true)
+  const openEdit = (item: Attraction | RouteItem) => {
+    setEditingItem(item)
+    form.setFieldsValue(item)
+    setModalOpen(true)
   }
 
   const handleSave = async () => {
-    if (tab === "景点管理") {
-      if (editingItem) {
-        await api.put(`/admin/attractions/${editingItem.id}`, formData)
+    const values = await form.validateFields()
+    try {
+      if (isAttraction) {
+        if (editingItem) {
+          await api.put(`/admin/attractions/${editingItem.id}`, values)
+        } else {
+          await api.post("/admin/attractions", values)
+        }
+        loadAttractions()
       } else {
-        await api.post("/admin/attractions", formData)
+        if (editingItem) {
+          await api.put(`/admin/routes/${editingItem.id}`, values)
+        } else {
+          await api.post("/admin/routes", values)
+        }
+        loadRoutes()
       }
-      loadAttractions()
-    } else {
-      if (editingItem) {
-        await api.put(`/admin/routes/${editingItem.id}`, formData)
-      } else {
-        await api.post("/admin/routes", formData)
-      }
-      loadRoutes()
+      message.success("保存成功")
+      setModalOpen(false)
+    } catch {
+      message.error("保存失败")
     }
-    setDialogOpen(false)
   }
 
   const handleDelete = async (row: Attraction | RouteItem) => {
-    if (tab === "景点管理") {
-      await api.delete(`/admin/attractions/${row.id}`).catch(() => {})
-      setAttractions((prev) => prev.filter((a) => a.id !== row.id))
-    } else {
-      await api.delete(`/admin/routes/${row.id}`).catch(() => {})
-      setRoutes((prev) => prev.filter((r) => r.id !== row.id))
+    try {
+      if (isAttraction) {
+        await api.delete(`/admin/attractions/${row.id}`)
+        setAttractions((prev) => prev.filter((a) => a.id !== row.id))
+      } else {
+        await api.delete(`/admin/routes/${row.id}`)
+        setRoutes((prev) => prev.filter((r) => r.id !== row.id))
+      }
+      message.success("删除成功")
+    } catch {
+      message.error("删除失败")
     }
   }
 
@@ -120,89 +126,100 @@ export default function Data() {
     const text = await file.text()
     try {
       const data = JSON.parse(text)
-      if (tab === "景点管理") {
+      if (isAttraction) {
         await api.post("/admin/attractions/import", Array.isArray(data) ? data : [data])
         loadAttractions()
       } else {
         await api.post("/admin/routes/import", Array.isArray(data) ? data : [data])
         loadRoutes()
       }
-    } catch { return }
+      message.success("导入成功")
+    } catch {
+      message.error("导入失败")
+    }
     e.target.value = ""
   }
 
-  const formFields = tab === "景点管理"
-    ? [
-        { key: "id", label: "ID" },
-        { key: "name", label: "名称" },
-        { key: "tags", label: "标签（JSON数组）" },
-        { key: "position", label: "位置" },
-        { key: "description", label: "描述" },
-      ]
-    : [
-        { key: "id", label: "ID" },
-        { key: "name", label: "名称" },
-        { key: "tags", label: "标签（JSON数组）" },
-        { key: "duration_hours", label: "时长（小时）", type: "number" },
-        { key: "description", label: "描述" },
-      ]
+  const actionColumn = {
+    title: "操作",
+    key: "action",
+    render: (_: unknown, record: Attraction | RouteItem) => (
+      <Space>
+        <Button type="link" onClick={() => openEdit(record)}>编辑</Button>
+        <Button type="link" danger onClick={() => handleDelete(record)}>删除</Button>
+      </Space>
+    ),
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">数据管理</h1>
-        <div className="flex gap-2">
-          <label className="cursor-pointer">
-            <Button variant="outline" onClick={() => document.getElementById("data-import")?.click()}>
-              导入{tab === "景点管理" ? "景点" : "路线"}
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <Typography.Title level={3} style={{ margin: 0 }}>数据管理</Typography.Title>
+        <Space>
+          <label>
+            <Button onClick={() => document.getElementById("data-import")?.click()}>
+              <UploadOutlined /> 导入{isAttraction ? "景点" : "路线"}
             </Button>
-            <input id="data-import" type="file" className="hidden" accept=".json" onChange={handleImport} />
+            <input id="data-import" type="file" accept=".json" style={{ display: "none" }} onChange={handleImport} />
           </label>
-          <Button onClick={openCreate}>新增{tab === "景点管理" ? "景点" : "路线"}</Button>
-        </div>
-      </div>
-
-      <div className="flex gap-2">
-        {TABS.map((t) => (
-          <Button key={t} variant={tab === t ? "default" : "ghost"} onClick={() => setTab(t)}>
-            {t}
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            新增{isAttraction ? "景点" : "路线"}
           </Button>
-        ))}
+        </Space>
       </div>
 
-      {tab === "景点管理" ? (
-        <DataTable columns={ATTRACTION_COLS} data={attractions} onEdit={(row) => openEdit(row as unknown as Record<string, string | number>)} onDelete={handleDelete} />
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        items={[
+          { key: "attractions", label: "景点管理" },
+          { key: "routes", label: "路线管理" },
+        ]}
+      />
+
+      {isAttraction ? (
+        <Table columns={[...ATTRACTION_COLS, actionColumn]} dataSource={attractions} rowKey="id" pagination={false} />
       ) : (
-        <DataTable columns={ROUTE_COLS} data={routes} onEdit={(row) => openEdit(row as unknown as Record<string, string | number>)} onDelete={handleDelete} />
+        <Table columns={[...ROUTE_COLS, actionColumn]} dataSource={routes} rowKey="id" pagination={false} />
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {editingItem ? "编辑" : "新增"}{tab === "景点管理" ? "景点" : "路线"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            {formFields.map((field) => (
-              <div key={field.key}>
-                <label className="text-sm text-muted-foreground">{field.label}</label>
-                <input
-                  className="w-full mt-1 rounded-md border px-3 py-2 text-sm"
-                  type={field.type || "text"}
-                  value={formData[field.key] ?? ""}
-                  onChange={(e) => setFormData({ ...formData, [field.key]: field.type === "number" ? parseFloat(e.target.value) : e.target.value })}
-                  disabled={!!editingItem && field.key === "id"}
-                />
-              </div>
-            ))}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialogOpen(false)}>取消</Button>
-            <Button onClick={handleSave}>保存</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <Modal
+        title={`${editingItem ? "编辑" : "新增"}${isAttraction ? "景点" : "路线"}`}
+        open={modalOpen}
+        onOk={handleSave}
+        onCancel={() => setModalOpen(false)}
+      >
+        <Form form={form} layout="vertical">
+          <Form.Item label="ID" name="id" rules={[{ required: true, message: "请输入ID" }]}>
+            <Input disabled={!!editingItem} />
+          </Form.Item>
+          <Form.Item label="名称" name="name" rules={[{ required: true, message: "请输入名称" }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item label="标签（JSON数组）" name="tags">
+            <Input />
+          </Form.Item>
+          {isAttraction ? (
+            <>
+              <Form.Item label="位置" name="position">
+                <Input />
+              </Form.Item>
+              <Form.Item label="描述" name="description">
+                <Input.TextArea />
+              </Form.Item>
+            </>
+          ) : (
+            <>
+              <Form.Item label="时长（小时）" name="duration_hours" initialValue={3}>
+                <InputNumber min={0.5} max={24} style={{ width: "100%" }} />
+              </Form.Item>
+              <Form.Item label="描述" name="description">
+                <Input.TextArea />
+              </Form.Item>
+            </>
+          )}
+        </Form>
+      </Modal>
     </div>
   )
 }

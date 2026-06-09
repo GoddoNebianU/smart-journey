@@ -2,7 +2,7 @@ import { lazy, type ReactNode } from "react"
 import { createBrowserRouter, Navigate } from "react-router-dom"
 import { HomeLayout } from "@/components/layout/AppLayout"
 import { TouristLayout } from "@/components/layout/AppLayout"
-import { AdminLayout } from "@/components/layout/AppLayout"
+import AdminLayout from "@/components/admin/AdminLayout"
 import { useAdminStore } from "@/stores/admin"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 
@@ -26,7 +26,7 @@ function RequireScenicArea({ children }: { children: ReactNode }) {
 function RequireAuthAndArea({ children }: { children: ReactNode }) {
   const isAuthenticated = useAdminStore((s) => s.isAuthenticated)
   const scenicAreaId = useScenicAreaStore((s) => s.scenicAreaId)
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isAuthenticated) return <Navigate to="/admin/login" replace />
   if (!scenicAreaId) return <Navigate to="/" replace />
   return <>{children}</>
 }
@@ -49,31 +49,18 @@ export const router = createBrowserRouter([
     element: <TouristLayout><RequireScenicArea><RouteDetail /></RequireScenicArea></TouristLayout>,
   },
   {
-    path: "/login",
+    path: "/admin/login",
     element: <Login />,
   },
   {
     path: "/admin",
-    element: <AdminLayout><RequireAuthAndArea><Dashboard /></RequireAuthAndArea></AdminLayout>,
-  },
-  {
-    path: "/admin/knowledge",
-    element: <AdminLayout><RequireAuthAndArea><Knowledge /></RequireAuthAndArea></AdminLayout>,
-  },
-  {
-    path: "/admin/data",
-    element: <AdminLayout><RequireAuthAndArea><Data /></RequireAuthAndArea></AdminLayout>,
-  },
-  {
-    path: "/admin/reports",
-    element: <AdminLayout><RequireAuthAndArea><Reports /></RequireAuthAndArea></AdminLayout>,
-  },
-  {
-    path: "/admin/settings",
-    element: <AdminLayout><RequireAuthAndArea><Settings /></RequireAuthAndArea></AdminLayout>,
-  },
-  {
-    path: "*",
-    element: <Navigate to="/" replace />,
+    element: <RequireAuthAndArea><AdminLayout /></RequireAuthAndArea>,
+    children: [
+      { index: true, element: <Dashboard /> },
+      { path: "knowledge", element: <Knowledge /> },
+      { path: "data", element: <Data /> },
+      { path: "reports", element: <Reports /> },
+      { path: "settings", element: <Settings /> },
+    ],
   },
 ])
