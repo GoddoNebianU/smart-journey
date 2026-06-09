@@ -10,4 +10,12 @@ export default defineConfig({
       '@': '/home/goddonebianu/Code/smart-journey/frontend/src',
     },
   },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8001',
+        changeOrigin: true,
+      },
+    },
+  },
 })

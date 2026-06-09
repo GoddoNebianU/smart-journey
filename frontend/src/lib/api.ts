@@ -1,17 +1,20 @@
 import { useAdminStore } from "@/stores/admin"
-
-interface ApiResponse<T> {
-  data: T
-  error?: string
-}
+import { useScenicAreaStore } from "@/stores/scenicArea"
 
 class ApiClient {
-  private baseUrl: string = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api"
+  private baseUrl: string = import.meta.env.VITE_API_BASE_URL || "/api"
+
+  private injectScenicAreaId(endpoint: string): string {
+    const { scenicAreaId } = useScenicAreaStore.getState()
+    if (!scenicAreaId) return endpoint
+    const separator = endpoint.includes("?") ? "&" : "?"
+    return `${endpoint}${separator}scenic_area_id=${encodeURIComponent(scenicAreaId)}`
+  }
 
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
-  ): Promise<ApiResponse<T>> {
+  ): Promise<T> {
     const { apiKey } = useAdminStore.getState()
     const headers = new Headers(options.headers || {})
 
@@ -21,7 +24,8 @@ class ApiClient {
 
     headers.set("Content-Type", "application/json")
 
-    const response = await fetch(`${this.baseUrl}${endpoint}`, {
+    const url = this.injectScenicAreaId(endpoint)
+    const response = await fetch(`${this.baseUrl}${url}`, {
       ...options,
       headers,
     })
@@ -32,7 +36,7 @@ class ApiClient {
       throw new Error(data.error || "Request failed")
     }
 
-    return data
+    return data as T
   }
 
   get<T>(endpoint: string, options?: RequestInit) {

@@ -1,14 +1,34 @@
 import { useRef, useEffect } from "react"
-import { useChatStore } from "@/stores/chat"
+import { useChatStore, type ChatStore } from "@/stores/chat"
+import { useScenicAreaStore } from "@/stores/scenicArea"
 import { useChatSocket } from "@/hooks/useChatSocket"
 import { MessageList } from "@/components/chat/MessageList"
-import { ChatInput } from "@/components/chat/ChatInput"
+import { ChatInputBar } from "@/components/chat/ChatInputBar"
 import { DigitalHuman } from "@/components/chat/DigitalHuman"
 
 export default function Chat() {
-  const { messages, isStreaming, wsConnected } = useChatStore()
-  const { sendText, sendAudio, sendPing } = useChatSocket("lingshan")
-  const pingRef = useRef<ReturnType<typeof setInterval>>()
+  const { messages, isLoading, wsConnected } = useChatStore()
+  const { scenicAreaId } = useScenicAreaStore()
+
+  if (!scenicAreaId) {
+    return (
+      <div className="flex items-center justify-center h-[calc(100vh-8rem)]">
+        <p className="text-muted-foreground">正在加载景区信息...</p>
+      </div>
+    )
+  }
+
+  return <ChatInner scenicAreaId={scenicAreaId} messages={messages} isLoading={isLoading} wsConnected={wsConnected} />
+}
+
+function ChatInner({ scenicAreaId, messages, isLoading, wsConnected }: {
+  scenicAreaId: string
+  messages: ChatStore["messages"]
+  isLoading: boolean
+  wsConnected: boolean
+}) {
+  const { sendText, sendAudio, sendPing } = useChatSocket(scenicAreaId)
+  const pingRef = useRef<ReturnType<typeof setInterval>>(undefined)
 
   useEffect(() => {
     pingRef.current = setInterval(sendPing, 30000)
@@ -25,8 +45,8 @@ export default function Chat() {
           </span>
         </div>
 
-        <MessageList messages={messages} isStreaming={isStreaming} />
-        <ChatInput onSendText={sendText} onSendAudio={sendAudio} />
+        <MessageList messages={messages} isLoading={isLoading} />
+        <ChatInputBar onSendText={sendText} onSendAudio={sendAudio} />
       </div>
 
       <div className="w-80 border-l pl-4">

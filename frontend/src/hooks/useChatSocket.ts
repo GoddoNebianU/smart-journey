@@ -1,16 +1,15 @@
 import { useRef, useCallback, useEffect } from "react"
 import { useChatStore } from "@/stores/chat"
 
-const WS_BASE = import.meta.env.VITE_WS_URL || "ws://localhost:8000"
+const WS_BASE = import.meta.env.VITE_WS_URL || "ws://localhost:8001"
 
 export function useChatSocket(scenicAreaId: string) {
   const wsRef = useRef<WebSocket | null>(null)
-  const reconnectRef = useRef<ReturnType<typeof setTimeout>>()
+  const reconnectRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const {
     addMessage,
-    setIsStreaming,
-    addToAudioQueue,
+    setIsLoading,
     addToFrameQueue,
     setCapabilities,
     setWsConnected,
@@ -29,23 +28,18 @@ export function useChatSocket(scenicAreaId: string) {
       switch (msg.type) {
         case "connected":
           setCapabilities({
-            asr: msg.capabilities?.voice ?? false,
-            tts: msg.capabilities?.voice ?? false,
-            avatar: msg.capabilities?.avatar ?? false,
+            asr: msg.capabilities?.asr_available ?? false,
+            tts: msg.capabilities?.tts_available ?? false,
+            avatar: msg.capabilities?.avatar_active ?? false,
           })
           break
-        case "text_delta":
-          setIsStreaming(true)
-          break
-        case "text_done":
+        case "message":
           addMessage({
             type: "assistant",
             content: msg.full_text,
+            audioUrl: msg.audio_url,
           })
-          setIsStreaming(false)
-          break
-        case "audio":
-          addToAudioQueue(msg.data)
+          setIsLoading(false)
           break
         case "video_frame":
           addToFrameQueue(msg.data)
@@ -67,7 +61,7 @@ export function useChatSocket(scenicAreaId: string) {
     }
 
     wsRef.current = ws
-  }, [scenicAreaId, addMessage, setIsStreaming, addToAudioQueue, addToFrameQueue, setCapabilities, setWsConnected])
+  }, [scenicAreaId, addMessage, setIsLoading, addToFrameQueue, setCapabilities, setWsConnected])
 
   useEffect(() => {
     connect()
@@ -78,9 +72,10 @@ export function useChatSocket(scenicAreaId: string) {
   }, [connect])
 
   const sendText = useCallback((text: string) => {
+    setIsLoading(true)
     addMessage({ type: "user", content: text })
-    wsRef.current?.send(JSON.stringify({ type: "text", text }))
-  }, [addMessage])
+    wsRef.current?.send(JSON.stringify({ type: "text", content: text }))
+  }, [addMessage, setIsLoading])
 
   const sendAudio = useCallback((audioData: ArrayBuffer) => {
     wsRef.current?.send(audioData)
