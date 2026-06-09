@@ -20,6 +20,7 @@ export interface ChatStore {
     avatar: boolean
   }
   wsConnected: boolean
+  showHuman: boolean
   addMessage: (message: Omit<Message, "id" | "timestamp">) => void
   setIsLoading: (isLoading: boolean) => void
   setIsRecording: (isRecording: boolean) => void
@@ -27,6 +28,7 @@ export interface ChatStore {
   addToFrameQueue: (frame: string) => void
   setCapabilities: (capabilities: ChatStore["capabilities"]) => void
   setWsConnected: (connected: boolean) => void
+  setShowHuman: (show: boolean) => void
   clearMessages: () => void
 }
 
@@ -42,6 +44,7 @@ export const useChatStore = create<ChatStore>((set) => ({
     avatar: false,
   },
   wsConnected: false,
+  showHuman: false,
   addMessage: (message) =>
     set((state) => ({
       messages: [
@@ -60,5 +63,6 @@ export const useChatStore = create<ChatStore>((set) => ({
     set((state) => ({ frameQueue: [...state.frameQueue, frame] })),
   setCapabilities: (capabilities) => set({ capabilities }),
   setWsConnected: (wsConnected) => set({ wsConnected }),
+  setShowHuman: (showHuman) => set({ showHuman }),
   clearMessages: () => set({ messages: [] }),
 }))
