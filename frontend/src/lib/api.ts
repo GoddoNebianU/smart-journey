@@ -5,7 +5,9 @@ class ApiClient {
   private baseUrl: string = import.meta.env.VITE_API_BASE_URL || "/api"
 
   private injectScenicAreaId(endpoint: string): string {
-    const { scenicAreaId } = useScenicAreaStore.getState()
+    const adminAreaId = useAdminStore.getState().scenicAreaId
+    const touristAreaId = useScenicAreaStore.getState().scenicAreaId
+    const scenicAreaId = adminAreaId || touristAreaId
     if (!scenicAreaId) return endpoint
     const separator = endpoint.includes("?") ? "&" : "?"
     return `${endpoint}${separator}scenic_area_id=${encodeURIComponent(scenicAreaId)}`
