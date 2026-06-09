@@ -1,61 +1,53 @@
+import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
-import Home from "./Home"
 import { useScenicAreaStore } from "@/stores/scenicArea"
-import { api } from "@/lib/api"
 
+const mockGet = vi.fn()
 vi.mock("@/lib/api", () => ({
-  api: { get: vi.fn() },
+  api: { get: mockGet },
 }))
 
-const mockAreas = [
-  { id: "1", name: "黄山", description: "五岳归来不看山，黄山归来不看岳", attraction_count: 10 },
-  { id: "2", name: "西湖", description: "欲把西湖比西子，淡妆浓抹总相宜", attraction_count: 8 },
-]
+describe("Home", () => {
+  beforeEach(async () => {
+    mockGet.mockResolvedValue({ areas: [] })
+    useScenicAreaStore.setState({ scenicAreaId: null, scenicAreas: [] })
+    const Home = (await import("./Home")).default
+    render(<MemoryRouter><Home /></MemoryRouter>)
+  })
 
-beforeEach(() => {
-  useScenicAreaStore.setState({ scenicAreaId: null, scenicAreas: [] })
-  vi.mocked(api.get).mockResolvedValue({ areas: mockAreas })
-})
-
-describe("Home page", () => {
-  it("renders the title 智游天下", () => {
-    render(
-      <MemoryRouter>
-        <Home />
-      </MemoryRouter>
-    )
+  it("renders title", () => {
     expect(screen.getByText("智游天下")).toBeInTheDocument()
   })
 
-  it("renders the subtitle", () => {
-    render(
-      <MemoryRouter>
-        <Home />
-      </MemoryRouter>
-    )
+  it("renders subtitle", () => {
     expect(screen.getByText("多模态数字人一站式智慧文旅系统")).toBeInTheDocument()
   })
 
-  it("shows loading text when no areas", () => {
-    vi.mocked(api.get).mockResolvedValue({ areas: [] })
-    render(
-      <MemoryRouter>
-        <Home />
-      </MemoryRouter>
-    )
+  it("shows loading state when no areas", () => {
     expect(screen.getByText("正在加载景区列表...")).toBeInTheDocument()
   })
 
-  it("renders area cards with names after loading", async () => {
-    render(
-      <MemoryRouter>
-        <Home />
-      </MemoryRouter>
-    )
-    await waitFor(() => {
-      expect(screen.getByText("黄山")).toBeInTheDocument()
+  it("renders admin link", () => {
+    expect(screen.getByText("管理端")).toBeInTheDocument()
+  })
+})
+
+describe("Home with areas", () => {
+  beforeEach(async () => {
+    mockGet.mockResolvedValue({
+      areas: [{ id: "a1", name: "灵山", description: "佛教圣地", attraction_count: 10 }],
     })
-    expect(screen.getByText("西湖")).toBeInTheDocument()
+    useScenicAreaStore.setState({ scenicAreaId: null, scenicAreas: [] })
+    const Home = (await import("./Home")).default
+    render(<MemoryRouter><Home /></MemoryRouter>)
+  })
+
+  it("renders area cards", async () => {
+    await waitFor(() => {
+      expect(screen.getByText("灵山")).toBeInTheDocument()
+    })
+    expect(screen.getByText("佛教圣地")).toBeInTheDocument()
+    expect(screen.getByText("10 个景点")).toBeInTheDocument()
   })
 })

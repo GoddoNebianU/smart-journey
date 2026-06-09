@@ -5,6 +5,7 @@ import { useChatSocket } from "@/hooks/useChatSocket"
 import { MessageList } from "@/components/chat/MessageList"
 import { ChatInputBar } from "@/components/chat/ChatInputBar"
 import { DigitalHuman } from "@/components/chat/DigitalHuman"
+import { FloatingTop, FloatingNav } from "@/components/FloatingBar"
 
 export default function Chat() {
   const { messages, isLoading, wsConnected } = useChatStore()
@@ -12,13 +13,19 @@ export default function Chat() {
 
   if (!scenicAreaId) {
     return (
-      <div className="flex items-center justify-center h-[calc(100vh-8rem)]">
+      <div className="flex items-center justify-center min-h-screen">
         <p className="text-muted-foreground">正在加载景区信息...</p>
       </div>
     )
   }
 
-  return <ChatInner scenicAreaId={scenicAreaId} messages={messages} isLoading={isLoading} wsConnected={wsConnected} />
+  return (
+    <div className="flex min-h-screen">
+      <ChatInner scenicAreaId={scenicAreaId} messages={messages} isLoading={isLoading} wsConnected={wsConnected} />
+      <FloatingTop />
+      <FloatingNav />
+    </div>
+  )
 }
 
 function ChatInner({ scenicAreaId, messages, isLoading, wsConnected }: {
@@ -36,7 +43,7 @@ function ChatInner({ scenicAreaId, messages, isLoading, wsConnected }: {
   }, [sendPing])
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] gap-4">
+    <div className="flex flex-1 gap-4 p-6 h-screen">
       <div className="flex-1 flex flex-col">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold">智能导览助手</h1>
@@ -49,7 +56,7 @@ function ChatInner({ scenicAreaId, messages, isLoading, wsConnected }: {
         <ChatInputBar onSendText={sendText} onSendAudio={sendAudio} />
       </div>
 
-      <div className="w-80 border-l pl-4">
+      <div className="w-80 border-l pl-4 hidden lg:block">
         <DigitalHuman />
       </div>
     </div>

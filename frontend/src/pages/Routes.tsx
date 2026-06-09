@@ -1,9 +1,7 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
-import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { FloatingTop, FloatingNav } from "@/components/FloatingBar"
 
 interface RouteItem {
   route_id: string
@@ -39,34 +37,40 @@ export default function Routes() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">游览路线</h1>
+    <div className="min-h-screen p-6">
+      <h1 className="text-2xl font-bold mb-6">游览路线</h1>
 
       {allTags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 mb-6">
           {allTags.map((tag) => (
-            <Badge
+            <span
               key={tag}
-              variant={selectedTags.includes(tag) ? "default" : "outline"}
-              className="cursor-pointer"
+              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                selectedTags.includes(tag)
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+              }`}
               onClick={() => toggleTag(tag)}
             >
               {tag}
-            </Badge>
+            </span>
           ))}
           {selectedTags.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => setSelectedTags([])}>
+            <button
+              className="text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => setSelectedTags([])}
+            >
               清除筛选
-            </Button>
+            </button>
           )}
         </div>
       )}
 
-      <div className="grid gap-4">
+      <div className="grid gap-4 max-w-3xl">
         {filtered.map((route) => (
-          <Card
+          <div
             key={route.route_id}
-            className="p-6 cursor-pointer hover:shadow-md transition-shadow"
+            className="rounded-xl border bg-card p-6 cursor-pointer hover:shadow-md transition-shadow"
             onClick={() => navigate(`/routes/${route.route_id}`)}
           >
             <div className="flex justify-between items-start">
@@ -75,20 +79,25 @@ export default function Routes() {
                 <p className="text-muted-foreground mt-1">{route.description}</p>
                 <div className="flex gap-2 mt-2">
                   {(route.tags ?? []).map((t) => (
-                    <Badge key={t} variant="secondary">{t}</Badge>
+                    <span key={t} className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+                      {t}
+                    </span>
                   ))}
                 </div>
               </div>
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
-                约{route.duration_hours}小时
+              <span className="text-sm text-muted-foreground whitespace-nowrap ml-4">
+                {route.duration_hours} 小时
               </span>
             </div>
-          </Card>
+          </div>
         ))}
-        {routes.length === 0 && (
-          <p className="text-center text-muted-foreground py-8">暂无路线数据</p>
+        {filtered.length === 0 && (
+          <p className="text-muted-foreground text-center py-12">没有匹配的路线</p>
         )}
       </div>
+
+      <FloatingTop />
+      <FloatingNav />
     </div>
   )
 }
