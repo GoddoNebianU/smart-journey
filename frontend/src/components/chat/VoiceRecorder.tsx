@@ -50,7 +50,7 @@ export function VoiceRecorder({ onRecorded }: VoiceRecorderProps) {
       onTouchStart={startRecording}
       onTouchEnd={stopRecording}
     >
-      {recording ? "🔴 松开停止" : "🎙️ 按住说话"}
+      {recording ? "松开停止" : "按住说话"}
     </Button>
   )
 }

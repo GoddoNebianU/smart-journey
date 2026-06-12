@@ -6,7 +6,7 @@ export function DigitalHuman({ visible = false }: { visible?: boolean }) {
           visible ? "opacity-100" : "opacity-[0.06]"
         }`}
       >
-        <span className="text-[12rem] leading-none">🤖</span>
+        <span className="text-[6rem] leading-none text-muted-foreground select-none">●</span>
         <p className="text-2xl text-foreground">数字人</p>
       </div>
     </div>

@@ -45,7 +45,7 @@ describe("VoiceRecorder", () => {
     render(<VoiceRecorder onRecorded={mockOnRecorded} />)
     
     const recordButton = screen.getByRole("button")
-    expect(recordButton).toHaveTextContent("🎙️ 按住说话")
+    expect(recordButton).toHaveTextContent("按住说话")
   })
 
   it("test getUserMedia called on mousedown", () => {

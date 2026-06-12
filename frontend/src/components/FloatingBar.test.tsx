@@ -36,8 +36,8 @@ describe("FloatingNav", () => {
   it("renders nav buttons when area selected", () => {
     useScenicAreaStore.setState({ scenicAreaId: "a1" })
     render(<MemoryRouter><FloatingNav /></MemoryRouter>)
-    expect(screen.getByText("💬 对话")).toBeInTheDocument()
-    expect(screen.getByText("🗺️ 路线")).toBeInTheDocument()
+    expect(screen.getByText("对话")).toBeInTheDocument()
+    expect(screen.getByText("路线")).toBeInTheDocument()
   })
 
   it("shows area name and admin link (merged from FloatingTop)", () => {
@@ -50,14 +50,14 @@ describe("FloatingNav", () => {
   it("highlights chat button on /chat", () => {
     useScenicAreaStore.setState({ scenicAreaId: "a1" })
     render(<MemoryRouter initialEntries={["/chat"]}><FloatingNav /></MemoryRouter>)
-    const chatBtn = screen.getByText("💬 对话")
+    const chatBtn = screen.getByText("对话")
     expect(chatBtn.className).toContain("bg-primary")
   })
 
   it("highlights routes button on /routes", () => {
     useScenicAreaStore.setState({ scenicAreaId: "a1" })
     render(<MemoryRouter initialEntries={["/routes"]}><FloatingNav /></MemoryRouter>)
-    const routesBtn = screen.getByText("🗺️ 路线")
+    const routesBtn = screen.getByText("路线")
     expect(routesBtn.className).toContain("bg-primary")
   })
 
@@ -66,10 +66,10 @@ describe("FloatingNav", () => {
     useChatStore.setState({ showHuman: false })
     render(<MemoryRouter initialEntries={["/chat"]}><FloatingNav /></MemoryRouter>)
 
-    expect(screen.getByText("👁 沉浸模式")).toBeInTheDocument()
+    expect(screen.getByText("沉浸模式")).toBeInTheDocument()
 
-    await userEvent.click(screen.getByText("👁 沉浸模式"))
+    await userEvent.click(screen.getByText("沉浸模式"))
     expect(useChatStore.getState().showHuman).toBe(true)
-    expect(screen.getByText("👁 显示聊天")).toBeInTheDocument()
+    expect(screen.getByText("显示聊天")).toBeInTheDocument()
   })
 })

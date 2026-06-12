@@ -1,12 +1,55 @@
+# Python
 __pycache__/
-*.pyc
-.venv/
-*.db
-data/
-node_modules/
-dist/
-.env
-*.egg-info/
+*.py[oc]
+*.egg-info
+build/
+wheels/
 .pytest_cache/
 .ruff_cache/
+
+# Virtual environments
+.venv
+
+# Backend generated files
+backend/app/audio_files/
+.coverage
+coverage/
+
+# Database
+*.db
+data/
+
+# Node / Frontend
+node_modules
+dist
+dist-ssr
+*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment
+.env
+
+# Editor / IDE
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+
+# Project-specific
 /.sisyphus
+.omo/

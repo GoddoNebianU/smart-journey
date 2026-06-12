@@ -13,7 +13,7 @@ describe("StatsCard", () => {
   })
 
   it("renders the icon when provided", () => {
-    render(<StatsCard label="用户数" value={42} icon={<span data-testid="test-icon">🔥</span>} />)
+    render(<StatsCard label="用户数" value={42} icon={<span data-testid="test-icon">*</span>} />)
     expect(screen.getByTestId("test-icon")).toBeInTheDocument()
   })
 })
