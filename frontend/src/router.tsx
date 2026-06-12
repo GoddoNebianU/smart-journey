@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from "react-router-dom"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { useAdminStore } from "@/stores/admin"
 import AdminLayout from "@/components/admin/AdminLayout"
+import ScenicAreaLayout from "@/components/ScenicAreaLayout"
 
 const Home = lazy(() => import("@/pages/Home"))
 const Chat = lazy(() => import("@/pages/Chat"))
@@ -29,9 +30,14 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 export const router = createBrowserRouter([
   { path: "/", element: <Home /> },
-  { path: "/chat", element: <RequireScenicArea><Chat /></RequireScenicArea> },
-  { path: "/routes", element: <RequireScenicArea><Routes /></RequireScenicArea> },
-  { path: "/routes/:id", element: <RequireScenicArea><RouteDetail /></RequireScenicArea> },
+  {
+    element: <RequireScenicArea><ScenicAreaLayout /></RequireScenicArea>,
+    children: [
+      { path: "/chat", element: <Chat /> },
+      { path: "/routes", element: <Routes /> },
+      { path: "/routes/:id", element: <RouteDetail /> },
+    ],
+  },
   { path: "/admin/login", element: <Login /> },
   {
     path: "/admin",

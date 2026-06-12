@@ -1,4 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom"
+import { LogOut, Settings, Eye, EyeOff } from "lucide-react"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { useChatStore } from "@/stores/chat"
 
@@ -27,48 +28,74 @@ export function FloatingNav() {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-50 flex items-center gap-1 bg-background/80 backdrop-blur-sm rounded-full pl-1 pr-3 py-1 shadow-md border">
+    <div className="fixed top-4 right-4 z-50 flex items-center gap-1 bg-background/80 backdrop-blur-sm rounded-full pl-1 pr-3 py-1 shadow-md border animate-slide-in">
+      {/* 页面导航 */}
       <button
         onClick={() => navigate("/chat")}
-        className={`rounded-full px-3 py-1.5 text-sm transition-colors ${isChat ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+        className={`rounded-full px-3 py-1.5 text-sm transition-all duration-200 ${isChat ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
       >
-        💬 对话
+        对话
       </button>
       <button
         onClick={() => navigate("/routes")}
-        className={`rounded-full px-3 py-1.5 text-sm transition-colors ${isRoutes ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+        className={`rounded-full px-3 py-1.5 text-sm transition-all duration-200 ${isRoutes ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
       >
-        🗺️ 路线
+        路线
       </button>
+
+      <span className="mx-0.5 h-4 w-px bg-border" />
+
+      {/* 退出景区 */}
       <button
         onClick={handleExit}
-        className="rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        className="rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-200 inline-flex items-center gap-1 hover:bg-destructive/10"
+        title="退出景区"
       >
-        🚪
+        <LogOut className="h-3.5 w-3.5" />
+        <span>退出</span>
       </button>
-      {isChat && (
-        <>
-          <span className="mx-0.5 h-4 w-px bg-border" />
-          <button
-            onClick={() => setShowHuman(!showHuman)}
-            className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
-              showHuman
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-            title={showHuman ? "显示聊天记录" : "隐藏聊天记录，查看数字人"}
-          >
-            👁 {showHuman ? "显示聊天" : "沉浸模式"}
-          </button>
-        </>
-      )}
-      <span className="mx-1 h-4 w-px bg-border" />
+
+      <span className="mx-0.5 h-4 w-px bg-border" />
+
+      {/* 当前景区名称 */}
       {currentArea && (
-        <span className="text-xs text-muted-foreground">{currentArea.name}</span>
+        <span className="text-xs text-muted-foreground px-1 animate-fade-in">{currentArea.name}</span>
       )}
-      <a href="/admin/login" className="text-muted-foreground hover:text-foreground transition-colors ml-1">
-        ⚙️
+
+      {/* 管理入口 */}
+      <a
+        href="/admin/login"
+        className="rounded-full px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-200 inline-flex items-center gap-1"
+        title="管理后台"
+      >
+        <Settings className="h-3.5 w-3.5" />
+        <span>管理</span>
       </a>
+
+      {/* 沉浸模式切换（仅在对话页显示，带滑入/滑出动画） */}
+      <div
+        className={`flex items-center gap-1 overflow-hidden transition-all duration-300 ease-out ${
+          isChat ? "max-w-40 opacity-100" : "max-w-0 opacity-0"
+        }`}
+      >
+        <span className="mx-0.5 h-4 w-px bg-border shrink-0" />
+        <button
+          onClick={() => setShowHuman(!showHuman)}
+          className={`rounded-full px-3 py-1.5 text-sm transition-all duration-200 inline-flex items-center gap-1 shrink-0 ${
+            showHuman
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+          title={showHuman ? "显示聊天记录" : "隐藏聊天记录，查看数字人"}
+        >
+          <span className="transition-transform duration-200" style={{ transform: `rotate(${showHuman ? 0 : 180}deg)` }}>
+            {showHuman ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+          </span>
+          <span className="transition-opacity duration-200">
+            {showHuman ? "显示聊天" : "沉浸模式"}
+          </span>
+        </button>
+      </div>
     </div>
   )
 }

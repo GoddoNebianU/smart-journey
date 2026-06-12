@@ -5,7 +5,6 @@ import { useChatSocket } from "@/hooks/useChatSocket"
 import { MessageList } from "@/components/chat/MessageList"
 import { ChatInputBar } from "@/components/chat/ChatInputBar"
 import { DigitalHuman } from "@/components/chat/DigitalHuman"
-import { FloatingTop, FloatingNav } from "@/components/FloatingBar"
 
 export default function Chat() {
   const { messages, isLoading } = useChatStore()
@@ -22,8 +21,6 @@ export default function Chat() {
   return (
     <div className="flex min-h-screen">
       <ChatInner scenicAreaId={scenicAreaId} messages={messages} isLoading={isLoading} />
-      <FloatingTop />
-      <FloatingNav />
     </div>
   )
 }

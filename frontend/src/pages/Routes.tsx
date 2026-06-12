@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
-import { FloatingTop, FloatingNav } from "@/components/FloatingBar"
 
 interface RouteItem {
   route_id: string
@@ -95,9 +94,6 @@ export default function Routes() {
           <p className="text-muted-foreground text-center py-12">没有匹配的路线</p>
         )}
       </div>
-
-      <FloatingTop />
-      <FloatingNav />
     </div>
   )
 }

@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
-import { FloatingTop, FloatingNav } from "@/components/FloatingBar"
 
 interface Attraction {
   id: string
@@ -79,9 +78,6 @@ export default function RouteDetail() {
           ))}
         </div>
       )}
-
-      <FloatingTop />
-      <FloatingNav />
     </div>
   )
 }

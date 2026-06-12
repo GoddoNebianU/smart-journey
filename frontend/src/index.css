@@ -80,6 +80,8 @@
   --animate-fade-out: fade-out 0.2s ease-in;
   --animate-slide-in: slide-in 0.3s ease-out;
   --animate-slide-out: slide-out 0.3s ease-in;
+  --animate-slide-in-from-right: slide-in-from-right 0.3s ease-out;
+  --animate-slide-in-from-left: slide-in-from-left 0.3s ease-out;
 
   @keyframes fade-in {
     from {
@@ -118,6 +120,28 @@
     to {
       transform: translateY(-0.5rem);
       opacity: 0;
+    }
+  }
+
+  @keyframes slide-in-from-right {
+    from {
+      transform: translateX(30px) scale(0.98);
+      opacity: 0.4;
+    }
+    to {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-in-from-left {
+    from {
+      transform: translateX(-30px) scale(0.98);
+      opacity: 0.4;
+    }
+    to {
+      transform: translateX(0) scale(1);
+      opacity: 1;
     }
   }
 }
