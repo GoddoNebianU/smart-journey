@@ -261,21 +261,36 @@ class TestGenerateReport:
     """Tests for POST /api/admin/reports/generate."""
 
     @pytest.mark.asyncio
-    async def test_generate_report_raises_not_implemented(self, seeded_area):
-        with patch("app.api.admin_auth.settings") as mock:
-            mock.admin_api_key = "test-key"
-            transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                try:
+    async def test_generate_report_returns_ai_content(self, seeded_area):
+        with patch("app.api.admin_auth.settings") as mock_settings:
+            mock_settings.admin_api_key = "test-key"
+            with patch("app.services.analytics_service.generate_report") as mock_gen:
+                mock_gen.return_value = "这是一份AI生成的感受度分析报告。"
+
+                transport = httpx.ASGITransport(app=app)
+                async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
                     resp = await client.post(
                         "/api/admin/reports/generate",
                         params={"scenic_area_id": "lingshan"},
                         json={"start_date": "2024-01-01", "end_date": "2024-01-31"},
                         headers=_auth_headers(),
                     )
-                    assert resp.status_code == 500
-                except NotImplementedError:
-                    pass  # Acceptable: exception propagates directly
+                    assert resp.status_code == 200
+                    data = resp.json()
+                    assert "report" in data
+                    assert "AI" in data["report"]
+                    mock_gen.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_generate_report_without_auth_returns_401(self, seeded_area):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.post(
+                "/api/admin/reports/generate",
+                params={"scenic_area_id": "lingshan"},
+                json={"start_date": "2024-01-01", "end_date": "2024-01-31"},
+            )
+            assert resp.status_code == 401
 
 
 class TestAvatar:

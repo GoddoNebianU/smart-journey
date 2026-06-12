@@ -31,3 +31,7 @@ class SentimentTrendItem(BaseModel):
 
 class SentimentResponse(BaseModel):
     trend: list[SentimentTrendItem]
+
+
+class GenerateReportResponse(BaseModel):
+    report: str

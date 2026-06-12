@@ -16,6 +16,7 @@ from app.models.session import Session
 from app.schemas.avatar import AvatarConfigResponse, AvatarConfigUpdate
 from app.schemas.report import (
     DashboardResponse,
+    GenerateReportResponse,
     KeywordItem,
     ReportRequest,
     SentimentResponse,
@@ -159,13 +160,16 @@ async def get_keywords_report(
     return {"keywords": keywords}
 
 
-@router.post("/reports/generate")
+@router.post("/reports/generate", response_model=GenerateReportResponse)
 async def generate_report(
     body: ReportRequest,
     scenic_area_id: str = Query(...),
     db: AsyncSession = Depends(get_db),
 ):
-    raise NotImplementedError("Report generation service not wired yet")
+    from app.services.analytics_service import generate_report as _generate
+
+    report_text = await _generate(db, scenic_area_id, body.start_date, body.end_date)
+    return GenerateReportResponse(report=report_text)
 
 
 @router.get("/avatar", response_model=AvatarConfigResponse)
