@@ -150,6 +150,51 @@ class TestASRRealAPI:
         except ASRError as e:
             assert "empty" in str(e).lower() or e.status_code is not None
 
+    @pytest.mark.asyncio
+    async def test_asr_with_espeak_audio(self):
+        """用 espeak 生成中文语音 → ASR 识别 → 验证转写结果"""
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        from app.core.voice.asr_client import ASRClient
+
+        spoken_text = "你好世界"
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as raw_f:
+            raw_path = raw_f.name
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as resampled_f:
+            resampled_path = resampled_f.name
+
+        try:
+            # espeak-ng 生成语音（22050 Hz）
+            subprocess.run(
+                ["espeak-ng", "-v", "zh", spoken_text, "-w", raw_path],
+                check=True, capture_output=True,
+            )
+            # ffmpeg resample 到 16000 Hz mono pcm_s16le
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-i", raw_path,
+                    "-ar", "16000", "-ac", "1", "-sample_fmt", "s16",
+                    resampled_path,
+                ],
+                check=True, capture_output=True,
+            )
+            wav_bytes = Path(resampled_path).read_bytes()
+
+            client = ASRClient(
+                api_key=settings.siliconflow_api_key,
+                base_url=settings.siliconflow_base_url,
+                model=settings.asr_model,
+            )
+            text = await client.transcribe(wav_bytes, format="wav")
+            # ASR 识别结果可能不完全匹配，检查非空即可
+            assert isinstance(text, str)
+            assert len(text.strip()) > 0, f"ASR returned empty for: {spoken_text}"
+        finally:
+            Path(raw_path).unlink(missing_ok=True)
+            Path(resampled_path).unlink(missing_ok=True)
+
 
 @skip_no_key
 @pytest.mark.integration
