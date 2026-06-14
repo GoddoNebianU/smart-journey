@@ -75,3 +75,218 @@ class TestDeleteDoc:
     async def test_nonexistent_doc(self, db):
         result = await knowledge_service.delete_doc(db, "no-doc")
         assert result is False
+
+    @pytest.mark.asyncio
+    async def test_delete_removes_faiss_index_file(self, db, tmp_path):
+        """删除文档时应同时清理磁盘上的 faiss 索引文件。"""
+        area = ScenicArea(id="del-area", name="删除测试景区")
+        db.add(area)
+        await db.flush()
+
+        doc = KnowledgeDoc(
+            id="doc-faiss",
+            scenic_area_id="del-area",
+            filename="guide.txt",
+            file_type="txt",
+            file_path="/tmp/nonexistent_guide.txt",
+            file_size=0,
+            status="completed",
+            chunk_count=0,
+        )
+        db.add(doc)
+        await db.commit()
+
+        index_dir = tmp_path / "faiss"
+        index_dir.mkdir()
+        index_file = index_dir / "doc-faiss.index"
+        index_file.write_bytes(b"fake-index")
+
+        with patch("app.services.knowledge_service.settings") as mock_settings:
+            mock_settings.data_dir = str(tmp_path)
+            result = await knowledge_service.delete_doc(db, "doc-faiss")
+
+        assert result is True
+        assert not index_file.exists()
+
+
+# ── 文本解析与文件类型辅助函数 ──────────────────────────────────────────
+
+
+class TestGetFileType:
+    def test_txt(self):
+        assert knowledge_service._get_file_type("readme.txt") == "txt"
+
+    def test_docx(self):
+        assert knowledge_service._get_file_type("report.docx") == "docx"
+
+    def test_pdf(self):
+        assert knowledge_service._get_file_type("paper.pdf") == "pdf"
+
+    def test_unknown_falls_back_to_txt(self):
+        assert knowledge_service._get_file_type("malware.exe") == "txt"
+
+    def test_uppercase_ext(self):
+        assert knowledge_service._get_file_type("DATA.PDF") == "pdf"
+
+
+class TestExtractText:
+    def test_parse_txt(self, tmp_path):
+        f = tmp_path / "note.txt"
+        f.write_text("你好，世界。", encoding="utf-8")
+        assert knowledge_service._parse_txt(str(f)) == "你好，世界。"
+
+    def test_extract_txt(self, tmp_path):
+        f = tmp_path / "note.txt"
+        f.write_text("纯文本内容", encoding="utf-8")
+        assert knowledge_service._extract_text(str(f), "txt") == "纯文本内容"
+
+    def test_extract_unknown_defaults_to_txt(self, tmp_path):
+        f = tmp_path / "note.log"
+        f.write_text("日志内容", encoding="utf-8")
+        assert knowledge_service._extract_text(str(f), "log") == "日志内容"
+
+    def test_extract_docx(self, tmp_path):
+        """docx 解析通过 python-docx，mock 其 Document。"""
+        f = tmp_path / "doc.docx"
+        f.write_bytes(b"placeholder")
+
+        with patch("app.services.knowledge_service._parse_docx", return_value="docx 文本") as mock_parse:
+            result = knowledge_service._extract_text(str(f), "docx")
+        assert result == "docx 文本"
+        mock_parse.assert_called_once_with(str(f))
+
+    def test_extract_pdf(self, tmp_path):
+        """pdf 解析通过 pdfplumber，mock _parse_pdf。"""
+        f = tmp_path / "doc.pdf"
+        f.write_bytes(b"placeholder")
+
+        with patch("app.services.knowledge_service._parse_pdf", return_value="pdf 文本") as mock_parse:
+            result = knowledge_service._extract_text(str(f), "pdf")
+        assert result == "pdf 文本"
+        mock_parse.assert_called_once_with(str(f))
+
+
+# ── upload 索引/分块管线 ────────────────────────────────────────────────
+
+
+def _long_text(repeats: int = 80) -> bytes:
+    """生成足够长的中文文本（带句号分隔），确保 chunker 产出多个分块。"""
+    sentence = "灵山大佛坐落于无锡太湖之滨，高八十八米，是世界著名的佛教文化景观。"
+    return (sentence * repeats).encode("utf-8")
+
+
+@pytest_asyncio.fixture
+async def seeded_area(db):
+    area = ScenicArea(id="upload-area", name="上传测试景区")
+    db.add(area)
+    await db.commit()
+    return area
+
+
+class TestUpload:
+    @pytest.mark.asyncio
+    async def test_upload_txt_indexes_and_persists_chunks(self, db, seeded_area, tmp_path):
+        """完整管线：txt → 解析 → 分块 → 写 doc_chunks → 构建 faiss → 状态 completed。"""
+        content = _long_text()
+
+        with patch("app.services.knowledge_service.settings") as mock_settings, \
+             patch(
+                 "app.services.knowledge_service.FaissIndex.build",
+                 new_callable=AsyncMock,
+             ) as mock_faiss_build:
+            mock_settings.data_dir = str(tmp_path)
+
+            doc = await knowledge_service.upload(
+                db, scenic_area_id="upload-area",
+                filename="guide.txt", file_data=content,
+            )
+
+            assert doc.status == "completed"
+            assert doc.chunk_count >= 1
+            assert doc.file_type == "txt"
+            assert doc.scenic_area_id == "upload-area"
+            # faiss.build 被调用，传入了分块文本列表
+            mock_faiss_build.assert_awaited_once()
+            texts_arg = mock_faiss_build.call_args[0][0]
+            assert len(texts_arg) == doc.chunk_count
+
+        # 验证 DocChunk 已持久化
+        chunk_result = await db.execute(
+            select(DocChunk).where(DocChunk.doc_id == doc.id)
+        )
+        chunks = chunk_result.scalars().all()
+        assert len(chunks) == doc.chunk_count
+        # chunk_index 应连续从 0 开始
+        indexes = sorted(c.chunk_index for c in chunks)
+        assert indexes == list(range(doc.chunk_count))
+
+        # 验证上传文件已落盘
+        assert doc.file_path is not None
+        import os
+        assert os.path.exists(doc.file_path)
+
+    @pytest.mark.asyncio
+    async def test_upload_empty_text_completes_with_zero_chunks(self, db, seeded_area, tmp_path):
+        """空内容 → 无分块 → 状态 completed、chunk_count 0、走早退分支。"""
+        with patch("app.services.knowledge_service.settings") as mock_settings, \
+             patch(
+                 "app.services.knowledge_service.FaissIndex.build",
+                 new_callable=AsyncMock,
+             ) as mock_faiss_build:
+            mock_settings.data_dir = str(tmp_path)
+
+            doc = await knowledge_service.upload(
+                db, scenic_area_id="upload-area",
+                filename="empty.txt", file_data=b"",
+            )
+
+            assert doc.status == "completed"
+            assert doc.chunk_count == 0
+            # 无分块时不应构建 faiss 索引
+            mock_faiss_build.assert_not_awaited()
+
+        chunk_result = await db.execute(
+            select(DocChunk).where(DocChunk.doc_id == doc.id)
+        )
+        assert chunk_result.scalars().all() == []
+
+    @pytest.mark.asyncio
+    async def test_upload_extract_error_sets_status_error(self, db, seeded_area, tmp_path):
+        """_extract_text 抛异常时 → 状态置为 error，不向上传播。"""
+        with patch("app.services.knowledge_service.settings") as mock_settings, \
+             patch(
+                 "app.services.knowledge_service._extract_text",
+                 side_effect=RuntimeError("parse fail"),
+             ):
+            mock_settings.data_dir = str(tmp_path)
+
+            doc = await knowledge_service.upload(
+                db, scenic_area_id="upload-area",
+                filename="broken.txt", file_data=b"some bytes",
+            )
+
+            assert doc.status == "error"
+            assert doc.chunk_count == 0
+
+    @pytest.mark.asyncio
+    async def test_upload_docx_uses_docx_parser(self, db, seeded_area, tmp_path):
+        """docx 文件 → file_type=docx → 调用 _parse_docx 提取文本。"""
+        with patch("app.services.knowledge_service.settings") as mock_settings, \
+             patch(
+                 "app.services.knowledge_service.FaissIndex.build",
+                 new_callable=AsyncMock,
+             ), \
+             patch(
+                 "app.services.knowledge_service._parse_docx",
+                 return_value="解析出的 docx 文本。" * 60,
+             ) as mock_parse_docx:
+            mock_settings.data_dir = str(tmp_path)
+
+            doc = await knowledge_service.upload(
+                db, scenic_area_id="upload-area",
+                filename="report.docx", file_data=b"binary docx bytes",
+            )
+
+            assert doc.file_type == "docx"
+            assert doc.status == "completed"
+            mock_parse_docx.assert_called_once()
