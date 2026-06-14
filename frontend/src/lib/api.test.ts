@@ -181,4 +181,120 @@ describe("ApiClient", () => {
       "/api/attractions?category=nature&scenic_area_id=sp-002"
     )
   })
+
+  describe("upload", () => {
+    it("sends FormData as body with POST method", async () => {
+      fetchMock.mockResolvedValue(setupFetchResponse())
+      const formData = new FormData()
+      formData.append("file", new Blob(["content"]), "test.txt")
+
+      await api.upload("/admin/knowledge", formData)
+
+      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+      expect(url).toContain("/api/admin/knowledge")
+      expect(options.method).toBe("POST")
+      expect(options.body).toBe(formData)
+    })
+
+    it("does not set Content-Type header manually", async () => {
+      fetchMock.mockResolvedValue(setupFetchResponse())
+      const formData = new FormData()
+
+      await api.upload("/admin/knowledge", formData)
+
+      const options = fetchMock.mock.calls[0][1] as RequestInit
+      const headers = options.headers as Headers
+      expect(headers.get("Content-Type")).toBeNull()
+    })
+
+    it("sets Bearer token when apiKey is present", async () => {
+      mockAdminState({ apiKey: "upload-token" })
+      fetchMock.mockResolvedValue(setupFetchResponse())
+
+      await api.upload("/admin/knowledge", new FormData())
+
+      const options = fetchMock.mock.calls[0][1] as RequestInit
+      const headers = options.headers as Headers
+      expect(headers.get("Authorization")).toBe("Bearer upload-token")
+    })
+
+    it("does not set Authorization when apiKey is null", async () => {
+      mockAdminState({ apiKey: null })
+      fetchMock.mockResolvedValue(setupFetchResponse())
+
+      await api.upload("/admin/knowledge", new FormData())
+
+      const options = fetchMock.mock.calls[0][1] as RequestInit
+      const headers = options.headers as Headers
+      expect(headers.get("Authorization")).toBeNull()
+    })
+
+    it("injects scenic_area_id from admin store for admin endpoint", async () => {
+      mockAdminState({ scenicAreaId: "area-upload" })
+      fetchMock.mockResolvedValue(setupFetchResponse())
+
+      await api.upload("/admin/knowledge", new FormData())
+
+      const url = fetchMock.mock.calls[0][0] as string
+      expect(url).toContain("scenic_area_id=area-upload")
+    })
+
+    it("throws Error on non-ok response with nested error object", async () => {
+      fetchMock.mockResolvedValue(
+        setupFetchResponse({
+          ok: false,
+          json: vi
+            .fn()
+            .mockResolvedValue({ error: { code: 400, message: "Bad upload" } }),
+        })
+      )
+
+      await expect(
+        api.upload("/admin/knowledge", new FormData())
+      ).rejects.toThrow("Bad upload")
+    })
+
+    it("throws Error on non-ok response with string error", async () => {
+      fetchMock.mockResolvedValue(
+        setupFetchResponse({
+          ok: false,
+          json: vi.fn().mockResolvedValue({ error: "Upload rejected" }),
+        })
+      )
+
+      await expect(
+        api.upload("/admin/knowledge", new FormData())
+      ).rejects.toThrow("Upload rejected")
+    })
+
+    it("returns parsed JSON on success", async () => {
+      fetchMock.mockResolvedValue(
+        setupFetchResponse({
+          json: vi
+            .fn()
+            .mockResolvedValue({ id: "doc1", filename: "test.pdf" }),
+        })
+      )
+
+      const result = await api.upload<{ id: string; filename: string }>(
+        "/admin/knowledge",
+        new FormData()
+      )
+
+      expect(result).toEqual({ id: "doc1", filename: "test.pdf" })
+    })
+  })
+
+  it("request throws nested error.message on non-ok response", async () => {
+    fetchMock.mockResolvedValue(
+      setupFetchResponse({
+        ok: false,
+        json: vi.fn().mockResolvedValue({
+          error: { code: "ERR_1", message: "Deep error msg" },
+        }),
+      })
+    )
+
+    await expect(api.get("/test")).rejects.toThrow("Deep error msg")
+  })
 })

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { Card, Button, Input, Alert, Typography } from "antd"
 import { KeyOutlined } from "@ant-design/icons"
 import { useAdminStore } from "@/stores/admin"
+import { api } from "@/lib/api"
 
 export default function Login() {
   const [key, setKey] = useState("")
@@ -12,19 +13,11 @@ export default function Login() {
 
   const handleLogin = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || "/api"}/admin/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_key: key }),
-      })
-      if (res.ok) {
-        login(key)
-        navigate("/admin")
-      } else {
-        setError("密钥无效")
-      }
+      await api.post("/admin/verify", { api_key: key })
+      login(key)
+      navigate("/admin")
     } catch {
-      setError("连接失败")
+      setError("密钥无效或连接失败")
     }
   }
 

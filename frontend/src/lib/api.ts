@@ -36,7 +36,50 @@ class ApiClient {
     const data = await response.json()
 
     if (!response.ok) {
-      throw new Error(data.error || "Request failed")
+      const errMsg =
+        (typeof data.error === "object" && data.error?.message) ||
+        data.error ||
+        data.message ||
+        "Request failed"
+      throw new Error(errMsg)
+    }
+
+    return data as T
+  }
+
+  /**
+   * Upload FormData (multipart/form-data). Browser auto-sets Content-Type
+   * with the correct boundary, so we MUST NOT set it manually.
+   */
+  async upload<T>(
+    endpoint: string,
+    formData: FormData,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const { apiKey } = useAdminStore.getState()
+    const headers = new Headers(options.headers || {})
+
+    if (apiKey) {
+      headers.set("Authorization", `Bearer ${apiKey}`)
+    }
+
+    const url = this.injectScenicAreaId(endpoint)
+    const response = await fetch(`${this.baseUrl}${url}`, {
+      ...options,
+      method: "POST",
+      headers,
+      body: formData,
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      const errMsg =
+        (typeof data.error === "object" && data.error?.message) ||
+        data.error ||
+        data.message ||
+        "Upload failed"
+      throw new Error(errMsg)
     }
 
     return data as T

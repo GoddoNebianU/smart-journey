@@ -42,14 +42,8 @@ export default function Settings() {
   const handleImageUpload = async (file: File) => {
     const formData = new FormData()
     formData.append("image", file)
-    const { apiKey, scenicAreaId } = useAdminStore.getState()
-    const areaParam = scenicAreaId ? `?scenic_area_id=${encodeURIComponent(scenicAreaId)}` : ""
     try {
-      await fetch(`${import.meta.env.VITE_API_BASE_URL || "/api"}/admin/avatar/image${areaParam}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey || ""}` },
-        body: formData,
-      })
+      await api.upload("/admin/avatar/image", formData)
       const updated = await api.get<AvatarConfig>("/admin/avatar")
       setConfig(updated)
       message.success("形象图片上传成功")

@@ -6,7 +6,6 @@ import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
 import type { KnowledgeDoc } from "@/types"
-
 const columns: ColumnsType<KnowledgeDoc> = [
   { title: "文件名", dataIndex: "filename", key: "filename" },
   { title: "分块数", dataIndex: "chunk_count", key: "chunk_count" },
@@ -41,13 +40,7 @@ export default function Knowledge() {
     const formData = new FormData()
     formData.append("file", file as Blob)
     try {
-      const { apiKey, scenicAreaId } = useAdminStore.getState()
-      const areaParam = scenicAreaId ? `?scenic_area_id=${encodeURIComponent(scenicAreaId)}` : ""
-      await fetch(`${import.meta.env.VITE_API_BASE_URL || "/api"}/admin/knowledge${areaParam}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey || ""}` },
-        body: formData,
-      })
+      await api.upload("/admin/knowledge", formData)
       message.success("上传成功")
       loadDocs()
       onSuccess?.(null)
