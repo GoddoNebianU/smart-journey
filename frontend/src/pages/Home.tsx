@@ -2,13 +2,14 @@ import { useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { api } from "@/lib/api"
+import type { ScenicAreaListResponse } from "@/types"
 
 export default function Home() {
   const navigate = useNavigate()
   const { scenicAreas, setScenicAreas, setScenicAreaId } = useScenicAreaStore()
 
   useEffect(() => {
-    api.get<{ areas: Array<{ id: string; name: string; description: string; attraction_count: number }> }>("/scenic-areas")
+    api.get<ScenicAreaListResponse>("/scenic-areas")
       .then((data) => setScenicAreas(data.areas || []))
       .catch(() => {})
   }, [setScenicAreas])

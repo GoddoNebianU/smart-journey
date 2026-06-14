@@ -1,16 +1,7 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
-
-interface RouteItem {
-  route_id: string
-  name: string
-  tags: string[]
-  duration_hours: number
-  description: string
-  match_score?: number | null
-  attractions?: Array<{ id: string; name: string; position: string | null; highlights: string | null }>
-}
+import type { RouteItem, RouteListResponse } from "@/types"
 
 export default function Routes() {
   const navigate = useNavigate()
@@ -18,7 +9,7 @@ export default function Routes() {
   const [selectedTags, setSelectedTags] = useState<string[]>([])
 
   useEffect(() => {
-    api.get<{routes: RouteItem[]}>("/routes").then((data) => {
+    api.get<RouteListResponse>("/routes").then((data) => {
       setRoutes(data.routes || [])
     }).catch(() => {})
   }, [])

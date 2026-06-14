@@ -1,12 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-
-interface ScenicArea {
-  id: string
-  name: string
-  description: string
-  attraction_count: number
-}
+import type { ScenicArea } from "@/types"
 
 interface ScenicAreaStore {
   scenicAreaId: string | null

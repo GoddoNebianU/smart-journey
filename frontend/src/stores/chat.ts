@@ -1,15 +1,8 @@
 import { create } from "zustand"
-
-interface Message {
-  id: string
-  type: "user" | "assistant"
-  content: string
-  timestamp: Date
-  audioUrl?: string
-}
+import type { ChatMessage } from "@/types"
 
 export interface ChatStore {
-  messages: Message[]
+  messages: ChatMessage[]
   isLoading: boolean
   isRecording: boolean
   isPlaying: boolean
@@ -21,7 +14,7 @@ export interface ChatStore {
   }
   wsConnected: boolean
   showHuman: boolean
-  addMessage: (message: Omit<Message, "id" | "timestamp">) => void
+  addMessage: (message: Omit<ChatMessage, "id" | "timestamp">) => void
   setIsLoading: (isLoading: boolean) => void
   setIsRecording: (isRecording: boolean) => void
   setIsPlaying: (isPlaying: boolean) => void
@@ -52,7 +45,7 @@ export const useChatStore = create<ChatStore>((set) => ({
         {
           ...message,
           id: Date.now().toString(),
-          timestamp: new Date(),
+          timestamp: Date.now(),
         },
       ],
     })),

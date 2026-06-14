@@ -4,10 +4,11 @@ import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
+import type { SentimentTrendItem, KeywordItem, SentimentResponse, KeywordsResponse } from "@/types"
 
 export default function Reports() {
-  const [sentiment, setSentiment] = useState<Array<{ date: string; positive: number; neutral: number; negative: number }>>([])
-  const [keywords, setKeywords] = useState<Array<{ word: string; count: number }>>([])
+  const [sentiment, setSentiment] = useState<SentimentTrendItem[]>([])
+  const [keywords, setKeywords] = useState<KeywordItem[]>([])
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
@@ -19,8 +20,8 @@ export default function Reports() {
     setSentiment([])
     setKeywords([])
     Promise.all([
-      api.get<{ trend: Array<{ date: string; positive: number; neutral: number; negative: number }> }>("/admin/reports/sentiment"),
-      api.get<{ keywords: Array<{ word: string; count: number }> }>("/admin/reports/keywords"),
+      api.get<SentimentResponse>("/admin/reports/sentiment"),
+      api.get<KeywordsResponse>("/admin/reports/keywords"),
     ]).then(([sentimentData, keywordsData]) => {
       setSentiment(sentimentData.trend || [])
       setKeywords(keywordsData.keywords || [])

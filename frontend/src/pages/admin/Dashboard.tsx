@@ -5,16 +5,7 @@ import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
-
-interface DashboardData {
-  today: {
-    sessions: number
-    online_visitors: number
-    satisfaction: number
-    top_keywords: Array<{ word: string; count: number }>
-  }
-  trend: Array<{ date: string; satisfaction: number; sessions: number }>
-}
+import type { DashboardData } from "@/types"
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null)

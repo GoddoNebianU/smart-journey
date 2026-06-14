@@ -4,48 +4,27 @@ import { PlusOutlined, UploadOutlined } from "@ant-design/icons"
 import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
-
-interface Attraction {
-  id: string
-  name: string
-  tags: string
-  position: string
-  description: string
-}
-
-interface RouteItem {
-  id: string
-  name: string
-  tags: string
-  duration_hours: number
-  description: string
-}
+import type { Attraction, RouteAdminItem } from "@/types"
 
 const ATTRACTION_COLS: ColumnsType<Attraction> = [
   { title: "ID", dataIndex: "id", key: "id" },
   { title: "名称", dataIndex: "name", key: "name" },
   {
     title: "标签", dataIndex: "tags", key: "tags",
-    render: (tags: string) => {
-      try {
-        const parsed = JSON.parse(tags || "[]")
-        return <Space wrap>{parsed.map((t: string) => <Tag key={t}>{t}</Tag>)}</Space>
-      } catch { return null }
-    },
+    render: (tags: string[]) => (
+      <Space wrap>{(tags ?? []).map((t: string) => <Tag key={t}>{t}</Tag>)}</Space>
+    ),
   },
 ]
 
-const ROUTE_COLS: ColumnsType<RouteItem> = [
+const ROUTE_COLS: ColumnsType<RouteAdminItem> = [
   { title: "ID", dataIndex: "id", key: "id" },
   { title: "名称", dataIndex: "name", key: "name" },
   {
     title: "标签", dataIndex: "tags", key: "tags",
-    render: (tags: string) => {
-      try {
-        const parsed = JSON.parse(tags || "[]")
-        return <Space wrap>{parsed.map((t: string) => <Tag key={t}>{t}</Tag>)}</Space>
-      } catch { return null }
-    },
+    render: (tags: string[]) => (
+      <Space wrap>{(tags ?? []).map((t: string) => <Tag key={t}>{t}</Tag>)}</Space>
+    ),
   },
   { title: "时长", dataIndex: "duration_hours", key: "duration_hours", render: (v: number) => `${v}h` },
 ]
@@ -53,9 +32,9 @@ const ROUTE_COLS: ColumnsType<RouteItem> = [
 export default function Data() {
   const [tab, setTab] = useState("attractions")
   const [attractions, setAttractions] = useState<Attraction[]>([])
-  const [routes, setRoutes] = useState<RouteItem[]>([])
+  const [routes, setRoutes] = useState<RouteAdminItem[]>([])
   const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<Attraction | RouteItem | null>(null)
+  const [editingItem, setEditingItem] = useState<Attraction | RouteAdminItem | null>(null)
   const [form] = Form.useForm()
   const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
@@ -67,7 +46,7 @@ export default function Data() {
   }
   const loadRoutes = () => {
     if (!scenicAreaId) return
-    api.get<{ routes: RouteItem[] }>("/admin/routes").then((d) => setRoutes(d.routes || [])).catch(() => {})
+    api.get<{ routes: RouteAdminItem[] }>("/admin/routes").then((d) => setRoutes(d.routes || [])).catch(() => {})
   }
 
   useEffect(() => { loadAttractions(); loadRoutes() }, [scenicAreaId])
@@ -78,7 +57,7 @@ export default function Data() {
     setModalOpen(true)
   }
 
-  const openEdit = (item: Attraction | RouteItem) => {
+  const openEdit = (item: Attraction | RouteAdminItem) => {
     setEditingItem(item)
     form.setFieldsValue(item)
     setModalOpen(true)
@@ -109,7 +88,7 @@ export default function Data() {
     }
   }
 
-  const handleDelete = async (row: Attraction | RouteItem) => {
+  const handleDelete = async (row: Attraction | RouteAdminItem) => {
     try {
       if (isAttraction) {
         await api.delete(`/admin/attractions/${row.id}`)
@@ -147,7 +126,7 @@ export default function Data() {
   const actionColumn = {
     title: "操作",
     key: "action",
-    render: (_: unknown, record: Attraction | RouteItem) => (
+    render: (_: unknown, record: Attraction | RouteAdminItem) => (
       <Space>
         <Button type="link" onClick={() => openEdit(record)}>编辑</Button>
         <Button type="link" danger onClick={() => handleDelete(record)}>删除</Button>

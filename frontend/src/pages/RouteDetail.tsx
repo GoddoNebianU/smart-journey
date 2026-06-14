@@ -1,40 +1,17 @@
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
-
-interface Attraction {
-  id: string
-  name: string
-  description: string | null
-  position: string | null
-  parameters: string | null
-  function: string | null
-  culture: string | null
-  highlights: string | null
-  show_info: string | null
-  remarks: string | null
-  tags: string[]
-}
-
-interface RouteDetailData {
-  route_id: string
-  name: string
-  description: string | null
-  duration_hours: number | null
-  tags: string[]
-  key_points: string | null
-  attractions: Attraction[]
-}
+import type { RouteDetail, AttractionDetail } from "@/types"
 
 export default function RouteDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [route, setRoute] = useState<RouteDetailData | null>(null)
+  const [route, setRoute] = useState<RouteDetail | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!id) return
-    api.get<RouteDetailData>(`/routes/${id}`).then((data) => setRoute(data)).catch(() => {}).finally(() => setLoading(false))
+    api.get<RouteDetail>(`/routes/${id}`).then((data) => setRoute(data)).catch(() => {}).finally(() => setLoading(false))
   }, [id])
 
   if (loading) return <p className="text-center py-20 text-muted-foreground">加载中...</p>
@@ -65,7 +42,7 @@ export default function RouteDetail() {
       {route.attractions && route.attractions.length > 0 && (
         <div className="space-y-3 mt-8 max-w-3xl">
           <h2 className="text-lg font-semibold">包含景点</h2>
-          {route.attractions.map((attraction, index) => (
+          {route.attractions.map((attraction: AttractionDetail, index) => (
             <div key={attraction.id} className="rounded-xl border bg-card p-4 flex items-center gap-4">
               <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold shrink-0">
                 {index + 1}

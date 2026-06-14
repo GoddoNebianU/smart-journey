@@ -1,10 +1,8 @@
 import { create } from "zustand"
 import { api } from "@/lib/api"
+import type { ScenicArea } from "@/types"
 
-interface ScenicAreaInfo {
-  id: string
-  name: string
-}
+type ScenicAreaInfo = Pick<ScenicArea, "id" | "name">
 
 interface AdminStore {
   apiKey: string | null

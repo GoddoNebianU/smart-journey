@@ -1,16 +1,9 @@
 import { MessageBubble } from "./MessageBubble"
 import { useScenicAreaStore } from "../../stores/scenicArea"
-
-interface Message {
-  id: string
-  type: "user" | "assistant"
-  content: string
-  timestamp: Date
-  audioUrl?: string
-}
+import type { ChatMessage } from "@/types"
 
 interface MessageListProps {
-  messages: Message[]
+  messages: ChatMessage[]
   isLoading: boolean
 }
 

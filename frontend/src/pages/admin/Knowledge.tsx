@@ -5,16 +5,9 @@ import type { UploadProps } from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
+import type { KnowledgeDoc } from "@/types"
 
-interface DocItem {
-  id: string
-  filename: string
-  status: string
-  chunk_count: number
-  created_at: string
-}
-
-const columns: ColumnsType<DocItem> = [
+const columns: ColumnsType<KnowledgeDoc> = [
   { title: "文件名", dataIndex: "filename", key: "filename" },
   { title: "分块数", dataIndex: "chunk_count", key: "chunk_count" },
   {
@@ -25,17 +18,17 @@ const columns: ColumnsType<DocItem> = [
       </Tag>
     ),
   },
-  { title: "上传时间", dataIndex: "created_at", key: "created_at" },
+  { title: "上传时间", dataIndex: "uploaded_at", key: "uploaded_at" },
 ]
 
 export default function Knowledge() {
-  const [docs, setDocs] = useState<DocItem[]>([])
+  const [docs, setDocs] = useState<KnowledgeDoc[]>([])
   const [uploading, setUploading] = useState(false)
   const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
   const loadDocs = () => {
     if (!scenicAreaId) return
-    api.get<{ docs: DocItem[] }>("/admin/knowledge").then((data) => {
+    api.get<{ docs: KnowledgeDoc[] }>("/admin/knowledge").then((data) => {
       setDocs(data.docs || [])
     }).catch(() => {})
   }
@@ -65,7 +58,7 @@ export default function Knowledge() {
     setUploading(false)
   }
 
-  const handleDelete = async (doc: DocItem) => {
+  const handleDelete = async (doc: KnowledgeDoc) => {
     try {
       await api.delete(`/admin/knowledge/${doc.id}`)
       message.success("删除成功")

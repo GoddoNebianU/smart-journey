@@ -3,15 +3,7 @@ import { Card, Button, Form, Input, Select, Slider, Upload, Typography, Space, m
 import { UploadOutlined } from "@ant-design/icons"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/admin"
-
-interface AvatarConfig {
-  id: string
-  name: string
-  voice_id: string
-  voice_speed: number
-  is_active: boolean
-  avatar_url: string
-}
+import type { AvatarConfig } from "@/types"
 
 const VOICES = ["alex", "anna", "bella", "benjamin", "charles", "claire", "david", "diana"]
 
