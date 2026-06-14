@@ -21,15 +21,40 @@ graph TB
         avatar[数字人配置]
         analytics[分析报表]
     end
+    subgraph 运维
+        health[GET /health]
+    end
     scenic_list & tourist_rest & tourist_ws --> be[FastAPI 后端]
     auth & kb & data & avatar & analytics --> be
+    health --> be
 ```
 
 ---
 
-## 二、鉴权设计
+## 二、运维接口
 
-### 2.1 管理端鉴权
+### 2.0 健康检查
+
+**`GET /health`**
+
+返回服务运行状态，供容器编排（Docker Compose healthcheck）和负载均衡探活使用。
+
+**响应：**
+
+```json
+{
+  "status": "ok"
+}
+```
+
+- 无需鉴权
+- 始终返回 200（服务存活时）
+
+---
+
+## 三、鉴权设计
+
+### 3.1 管理端鉴权
 
 | 项目 | 方案 | 说明 |
 |------|------|------|
@@ -38,7 +63,7 @@ graph TB
 | 配置 | 环境变量 `ADMIN_API_KEY` | Docker 部署时注入 |
 | 游客端 | 无需鉴权 | 公开访问 |
 
-### 2.2 鉴权中间件
+### 3.2 鉴权中间件
 
 - 所有 `/api/admin/*` 路由经过鉴权中间件校验
 - 游客端路由 `/ws/chat`、`/api/routes` 不鉴权
@@ -46,9 +71,9 @@ graph TB
 
 ---
 
-## 三、游客端接口
+## 四、游客端接口
 
-### 3.1 景区列表接口
+### 4.1 景区列表接口
 
 **`GET /api/scenic-areas`**
 
@@ -69,7 +94,7 @@ graph TB
 }
 ```
 
-### 3.2 WebSocket 对话接口
+### 4.2 WebSocket 对话接口
 
 **`WS /ws/chat`**
 
@@ -119,7 +144,7 @@ graph TB
 
 > **消息流程：** 用户发 `text` → 后端等待 LLM 生成完整文本 + TTS 合成完整音频并保存为文件 → 一次性返回 `message`。用户发 `audio` → 后端 ASR 识别 → 返回 `system`（识别结果文本）→ 再走 text 流程返回 `message`。
 
-### 3.3 音频文件接口
+### 4.3 音频文件接口
 
 **`GET /api/audio/{filename}`**
 
@@ -131,7 +156,7 @@ graph TB
 
 **响应：** `Content-Type: audio/mpeg`，直接返回 MP3 二进制流。
 
-### 3.4 路线推荐接口
+### 4.4 路线推荐接口
 
 **`GET /api/routes`**
 
@@ -169,9 +194,9 @@ graph TB
 
 ---
 
-## 四、管理端接口
+## 五、管理端接口
 
-### 4.1 认证
+### 5.1 认证
 
 **`POST /api/admin/verify`**
 
@@ -183,7 +208,7 @@ graph TB
 
 > 简化设计：管理端在登录页输入 API Key，前端存入 localStorage。后续所有 `/api/admin/*` 请求在 Header 携带 `Authorization: Bearer <API_KEY>`。无需 JWT Token 机制。
 
-### 4.2 知识库管理（A1）
+### 5.2 知识库管理（A1）
 
 所有管理端接口通过 query 参数 `scenic_area_id` 指定操作的目标景区。
 
@@ -212,7 +237,7 @@ graph TB
 }
 ```
 
-### 4.3 景区数据管理（A5）
+### 5.3 景区数据管理（A5）
 
 **景点 CRUD：**
 
@@ -234,7 +259,7 @@ graph TB
 | DELETE | /api/admin/routes/{id} | 删除路线 |
 | POST | /api/admin/routes/import | JSON 批量导入 |
 
-### 4.4 数字人配置（A2）
+### 5.4 数字人配置（A2）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -253,7 +278,7 @@ graph TB
 }
 ```
 
-### 4.5 分析报表（A3/A4）
+### 5.5 分析报表（A3/A4）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -289,7 +314,7 @@ graph TB
 
 ---
 
-## 五、错误响应格式
+## 六、错误响应格式
 
 所有接口统一错误格式：
 
@@ -312,7 +337,7 @@ graph TB
 
 ---
 
-## 六、跨域与安全
+## 七、跨域与安全
 
 | 项目 | 方案 | 说明 |
 |------|------|------|
@@ -324,10 +349,11 @@ graph TB
 
 ---
 
-## 七、与上下游文档的关联
+## 八、与上下游文档的关联
 
 | 本文档接口 | 依赖上游设计 | 说明 |
 |------------|-------------|------|
+| GET /health | P12 运维监控 | 容器探活、健康检查 |
 | GET /api/scenic-areas | P3 数据设计 | 景区表查询 |
 | WS /ws/chat | P4 RAG + P6 语音 + P7 数字人 | 三管线消息汇聚 |
 | GET /api/routes | P5 推荐引擎 | 标签匹配算法 |
