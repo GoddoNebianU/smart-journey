@@ -13,3 +13,12 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 })
+
+// jsdom lacks ResizeObserver; antd v6 (Tabs/Table/Modal/Slider) and recharts
+// ResponsiveContainer rely on it. Polyfill so components render for real.
+class ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver = ResizeObserver as unknown as typeof globalThis.ResizeObserver
