@@ -15,12 +15,9 @@ dependencies = [
     "pdfplumber>=0.11.9",
     "pydantic>=2.13.4",
     "pydantic-settings>=2.14.1",
-    "pytest>=9.0.3",
-    "pytest-asyncio>=1.4.0",
     "python-docx>=1.2.0",
     "python-multipart>=0.0.32",
     "rank-bm25>=0.2.2",
-    "ruff>=0.15.16",
     "sqlalchemy[asyncio]>=2.0.50",
 ]
 
@@ -32,5 +29,21 @@ markers = [
 
 [dependency-groups]
 dev = [
+    "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
+    "pytest>=9.0.3",
+    "ruff>=0.15.16",
+]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seed_demo.py", "app/seed_data/*"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
 ]
