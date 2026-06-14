@@ -12,14 +12,25 @@ class TrendItem(BaseModel):
     sessions: int
 
 
-class DashboardResponse(BaseModel):
-    today: dict
-    trend: list[TrendItem]
-
-
 class KeywordItem(BaseModel):
     word: str
     count: int
+
+
+class DashboardToday(BaseModel):
+    sessions: int
+    online_visitors: int
+    satisfaction: float
+    top_keywords: list[KeywordItem] = []
+
+
+class DashboardResponse(BaseModel):
+    today: DashboardToday
+    trend: list[TrendItem]
+
+
+class KeywordsResponse(BaseModel):
+    keywords: list[KeywordItem]
 
 
 class SentimentTrendItem(BaseModel):

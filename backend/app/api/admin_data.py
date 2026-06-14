@@ -11,17 +11,24 @@ from app.models.attraction import Attraction
 from app.models.route import Route, RouteAttraction
 from app.schemas.data import (
     AttractionCreate,
+    AttractionItem,
+    AttractionListResponse,
     AttractionUpdate,
+    CreateResponse,
     ImportAttractionsRequest,
+    ImportResponse,
     ImportRoutesRequest,
+    RouteAdminItem,
+    RouteAdminListResponse,
     RouteCreate,
     RouteUpdate,
+    StatusResponse,
 )
 
 router = APIRouter(prefix="/api/admin", tags=["admin-data"], dependencies=[Depends(verify_api_key)])
 
 
-@router.get("/attractions")
+@router.get("/attractions", response_model=AttractionListResponse)
 async def list_attractions(
     scenic_area_id: str = Query(...),
     search: str | None = Query(default=None),
@@ -60,7 +67,7 @@ async def list_attractions(
     return {"attractions": items}
 
 
-@router.post("/attractions")
+@router.post("/attractions", response_model=CreateResponse)
 async def create_attraction(
     body: AttractionCreate,
     scenic_area_id: str = Query(...),
@@ -92,7 +99,7 @@ async def create_attraction(
     return {"id": a.id, "name": a.name}
 
 
-@router.put("/attractions/{attraction_id}")
+@router.put("/attractions/{attraction_id}", response_model=StatusResponse)
 async def update_attraction(
     attraction_id: str,
     body: AttractionUpdate,
@@ -114,7 +121,7 @@ async def update_attraction(
     return {"status": "ok"}
 
 
-@router.delete("/attractions/{attraction_id}")
+@router.delete("/attractions/{attraction_id}", response_model=StatusResponse)
 async def delete_attraction(
     attraction_id: str,
     scenic_area_id: str = Query(...),
@@ -130,7 +137,7 @@ async def delete_attraction(
     return {"status": "ok"}
 
 
-@router.post("/attractions/import")
+@router.post("/attractions/import", response_model=ImportResponse)
 async def import_attractions(
     body: ImportAttractionsRequest,
     scenic_area_id: str = Query(...),
@@ -165,7 +172,7 @@ async def import_attractions(
     return {"created": created, "skipped": skipped}
 
 
-@router.get("/routes")
+@router.get("/routes", response_model=RouteAdminListResponse)
 async def admin_list_routes(
     scenic_area_id: str = Query(...),
     db: AsyncSession = Depends(get_db),
@@ -197,7 +204,7 @@ async def admin_list_routes(
     return {"routes": items}
 
 
-@router.post("/routes")
+@router.post("/routes", response_model=CreateResponse)
 async def create_route(
     body: RouteCreate,
     scenic_area_id: str = Query(...),
@@ -228,7 +235,7 @@ async def create_route(
     return {"id": r.id, "name": r.name}
 
 
-@router.put("/routes/{route_id}")
+@router.put("/routes/{route_id}", response_model=StatusResponse)
 async def update_route(
     route_id: str,
     body: RouteUpdate,
@@ -257,7 +264,7 @@ async def update_route(
     return {"status": "ok"}
 
 
-@router.delete("/routes/{route_id}")
+@router.delete("/routes/{route_id}", response_model=StatusResponse)
 async def delete_route(
     route_id: str,
     scenic_area_id: str = Query(...),
@@ -273,7 +280,7 @@ async def delete_route(
     return {"status": "ok"}
 
 
-@router.post("/routes/import")
+@router.post("/routes/import", response_model=ImportResponse)
 async def import_routes(
     body: ImportRoutesRequest,
     scenic_area_id: str = Query(...),

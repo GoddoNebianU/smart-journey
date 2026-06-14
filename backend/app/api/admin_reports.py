@@ -18,6 +18,7 @@ from app.schemas.report import (
     DashboardResponse,
     GenerateReportResponse,
     KeywordItem,
+    KeywordsResponse,
     ReportRequest,
     SentimentResponse,
     SentimentTrendItem,
@@ -133,7 +134,7 @@ async def get_sentiment_report(
     return SentimentResponse(trend=trend)
 
 
-@router.get("/reports/keywords")
+@router.get("/reports/keywords", response_model=KeywordsResponse)
 async def get_keywords_report(
     scenic_area_id: str = Query(...),
     db: AsyncSession = Depends(get_db),

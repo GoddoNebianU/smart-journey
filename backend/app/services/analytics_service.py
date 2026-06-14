@@ -49,10 +49,8 @@ async def get_dashboard(db: AsyncSession, scenic_area_id: str) -> DashboardRespo
 
     if today_stat is None:
         today_data = {
-            "total_sessions": 0,
-            "total_messages": 0,
-            "positive_count": 0,
-            "negative_count": 0,
+            "sessions": 0,
+            "online_visitors": 0,
             "satisfaction": 0.0,
         }
     else:
@@ -61,10 +59,8 @@ async def get_dashboard(db: AsyncSession, scenic_area_id: str) -> DashboardRespo
             today_stat.positive_count / total * 100 if total > 0 else 0.0
         )
         today_data = {
-            "total_sessions": today_stat.total_sessions,
-            "total_messages": today_stat.total_messages,
-            "positive_count": today_stat.positive_count,
-            "negative_count": today_stat.negative_count,
+            "sessions": today_stat.total_sessions,
+            "online_visitors": 0,
             "satisfaction": round(satisfaction, 1),
         }
 

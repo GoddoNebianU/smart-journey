@@ -65,3 +65,53 @@ class ImportAttractionsRequest(BaseModel):
 
 class ImportRoutesRequest(BaseModel):
     routes: list[RouteCreate]
+
+
+class AttractionItem(BaseModel):
+    id: str
+    name: str
+    position: str | None = None
+    parameters: str | None = None
+    function: str | None = None
+    culture: str | None = None
+    description: str | None = None
+    highlights: str | None = None
+    show_info: str | None = None
+    remarks: str | None = None
+    tags: list[str] = []
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class AttractionListResponse(BaseModel):
+    attractions: list[AttractionItem]
+
+
+class CreateResponse(BaseModel):
+    id: str
+    name: str
+
+
+class StatusResponse(BaseModel):
+    status: str
+
+
+class ImportResponse(BaseModel):
+    created: int
+    skipped: int
+
+
+class RouteAdminItem(BaseModel):
+    id: str
+    name: str
+    tags: list[str] = []
+    duration_hours: float | None = None
+    description: str | None = None
+    key_points: str | None = None
+    attraction_ids: list[str] = []
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class RouteAdminListResponse(BaseModel):
+    routes: list[RouteAdminItem]

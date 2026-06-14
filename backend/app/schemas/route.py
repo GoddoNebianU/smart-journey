@@ -39,9 +39,3 @@ class AttractionDetail(BaseModel):
 class RouteDetail(RouteItem):
     key_points: str | None = None
     attractions: list[AttractionDetail] = []
-
-
-class RouteQueryParams(BaseModel):
-    scenic_area_id: str
-    tags: str | None = None
-    max_duration: float | None = None

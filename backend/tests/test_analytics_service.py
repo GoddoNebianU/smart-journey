@@ -47,15 +47,15 @@ class TestGetDashboard:
     @pytest.mark.asyncio
     async def test_returns_stats(self, db, seeded_interactions):
         result = await analytics_service.get_dashboard(db, "as-area")
-        assert result.today["total_sessions"] == 1
-        assert result.today["total_messages"] == 3
+        assert result.today.sessions == 1
+        assert result.today.satisfaction == 50.0
         assert len(result.trend) == 7
 
     @pytest.mark.asyncio
     async def test_no_stats_returns_zeros(self, db):
         result = await analytics_service.get_dashboard(db, "no-area")
-        assert result.today["total_sessions"] == 0
-        assert result.today["total_messages"] == 0
+        assert result.today.sessions == 0
+        assert result.today.satisfaction == 0.0
 
 
 class TestRunDailyAggregation:
