@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback } from "react"
-import { Button } from "@/components/ui/button"
 
 interface VoiceRecorderProps {
   onRecorded: (audioData: ArrayBuffer) => void
@@ -40,17 +39,23 @@ export function VoiceRecorder({ onRecorded }: VoiceRecorderProps) {
     setRecording(false)
   }, [])
 
+  const baseClass =
+    "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+
+  const variantClass = recording
+    ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+    : "border border-input bg-background hover:bg-accent hover:text-accent-foreground"
+
   return (
-    <Button
+    <button
       type="button"
-      variant={recording ? "destructive" : "outline"}
-      size="sm"
+      className={`${baseClass} ${variantClass}`}
       onMouseDown={startRecording}
       onMouseUp={stopRecording}
       onTouchStart={startRecording}
       onTouchEnd={stopRecording}
     >
       {recording ? "松开停止" : "按住说话"}
-    </Button>
+    </button>
   )
 }
