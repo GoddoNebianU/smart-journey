@@ -1,4 +1,5 @@
-import { useNavigate, useLocation } from "react-router-dom"
+import { useNavigate, useLocation, Link } from "react-router-dom"
+import { useShallow } from "zustand/react/shallow"
 import { LogOut, Settings, Eye, EyeOff } from "lucide-react"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { useChatStore } from "@/stores/chat"
@@ -11,7 +12,13 @@ export function FloatingTop() {
 export function FloatingNav() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { scenicAreaId, scenicAreas, clearScenicAreaId } = useScenicAreaStore()
+  const { scenicAreaId, scenicAreas, clearScenicAreaId } = useScenicAreaStore(
+    useShallow((s) => ({
+      scenicAreaId: s.scenicAreaId,
+      scenicAreas: s.scenicAreas,
+      clearScenicAreaId: s.clearScenicAreaId,
+    })),
+  )
   const showHuman = useChatStore((s) => s.showHuman)
   const setShowHuman = useChatStore((s) => s.setShowHuman)
 
@@ -63,14 +70,14 @@ export function FloatingNav() {
       )}
 
       {/* 管理入口 */}
-      <a
-        href="/admin/login"
+      <Link
+        to="/admin/login"
         className="rounded-full px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-200 inline-flex items-center gap-1"
         title="管理后台"
       >
         <Settings className="h-3.5 w-3.5" />
         <span>管理</span>
-      </a>
+      </Link>
 
       {/* 沉浸模式切换（仅在对话页显示，带滑入/滑出动画） */}
       <div

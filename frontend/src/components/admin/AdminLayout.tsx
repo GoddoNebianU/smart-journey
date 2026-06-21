@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { useNavigate, useLocation, Outlet } from "react-router-dom"
 import { Layout, Menu, Button, Select } from "antd"
+import { useShallow } from "zustand/react/shallow"
 import {
   DashboardOutlined,
   BookOutlined,
@@ -23,7 +24,14 @@ const ADMIN_MENU_ITEMS = [
 export default function AdminLayout() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { scenicAreaId, scenicAreas, setScenicAreaId, loadScenicAreas } = useAdminStore()
+  const { scenicAreaId, scenicAreas, setScenicAreaId, loadScenicAreas } = useAdminStore(
+    useShallow((s) => ({
+      scenicAreaId: s.scenicAreaId,
+      scenicAreas: s.scenicAreas,
+      setScenicAreaId: s.setScenicAreaId,
+      loadScenicAreas: s.loadScenicAreas,
+    })),
+  )
 
   useEffect(() => {
     if (scenicAreas.length === 0) {

@@ -39,6 +39,21 @@ export function VoiceRecorder({ onRecorded }: VoiceRecorderProps) {
     setRecording(false)
   }, [])
 
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.repeat) return
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault()
+      void startRecording()
+    }
+  }, [startRecording])
+
+  const handleKeyUp = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault()
+      stopRecording()
+    }
+  }, [stopRecording])
+
   const baseClass =
     "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
 
@@ -50,10 +65,14 @@ export function VoiceRecorder({ onRecorded }: VoiceRecorderProps) {
     <button
       type="button"
       className={`${baseClass} ${variantClass}`}
+      aria-label={recording ? "正在录音，松开停止" : "按住说话"}
+      aria-pressed={recording}
       onMouseDown={startRecording}
       onMouseUp={stopRecording}
       onTouchStart={startRecording}
       onTouchEnd={stopRecording}
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleKeyUp}
     >
       {recording ? "松开停止" : "按住说话"}
     </button>

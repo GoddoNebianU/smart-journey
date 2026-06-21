@@ -228,27 +228,91 @@ describe("useChatSocket", () => {
     }).not.toThrow()
   })
 
-  test("连接断开后触发重连", () => {
+  test("连接断开后触发重连（指数退避首次 1s）", () => {
     vi.useFakeTimers()
     renderHook(() => useChatSocket("lingshan"))
     expect(MockWebSocket.instances).toHaveLength(1)
     const ws = wsAt(0)
 
-    // 模拟连接关闭
     act(() => {
       ws.onclose?.(new CloseEvent("close"))
     })
     expect(useChatStore.getState().wsConnected).toBe(false)
-    // 此时还未重连
     expect(MockWebSocket.instances).toHaveLength(1)
 
-    // 推进 3000ms 触发重连
     act(() => {
-      vi.advanceTimersByTime(3000)
+      vi.advanceTimersByTime(1000)
     })
-    // 重连创建新 WebSocket
     expect(MockWebSocket.instances).toHaveLength(2)
     expect(wsAt(1).url).toBe(ws.url)
+  })
+
+  test("多次断开时退避时间指数增长", () => {
+    vi.useFakeTimers()
+    renderHook(() => useChatSocket("lingshan"))
+    const ws = wsAt(0)
+
+    act(() => ws.onclose?.(new CloseEvent("close")))
+    act(() => vi.advanceTimersByTime(1000))
+    expect(MockWebSocket.instances).toHaveLength(2)
+
+    const ws2 = wsAt(1)
+    act(() => {
+      ws2.readyState = MockWebSocket.OPEN
+    })
+    act(() => ws2.onclose?.(new CloseEvent("close")))
+    act(() => vi.advanceTimersByTime(1999))
+    expect(MockWebSocket.instances).toHaveLength(2)
+    act(() => vi.advanceTimersByTime(1))
+    expect(MockWebSocket.instances).toHaveLength(3)
+
+    const ws3 = wsAt(2)
+    act(() => {
+      ws3.readyState = MockWebSocket.OPEN
+    })
+    act(() => ws3.onclose?.(new CloseEvent("close")))
+    act(() => vi.advanceTimersByTime(3999))
+    expect(MockWebSocket.instances).toHaveLength(3)
+    act(() => vi.advanceTimersByTime(1))
+    expect(MockWebSocket.instances).toHaveLength(4)
+  })
+
+  test("连接成功后退避计数重置为 1s", () => {
+    vi.useFakeTimers()
+    renderHook(() => useChatSocket("lingshan"))
+    const ws = wsAt(0)
+
+    act(() => ws.onclose?.(new CloseEvent("close")))
+    act(() => vi.advanceTimersByTime(1000))
+    expect(MockWebSocket.instances).toHaveLength(2)
+
+    const ws2 = wsAt(1)
+    act(() => {
+      ws2.readyState = MockWebSocket.OPEN
+      ws2.onopen?.(new Event("open"))
+    })
+
+    act(() => ws2.onclose?.(new CloseEvent("close")))
+    act(() => vi.advanceTimersByTime(1000))
+    expect(MockWebSocket.instances).toHaveLength(3)
+  })
+
+  test("JSON.parse 解析失败时不抛错并忽略消息", () => {
+    renderHook(() => useChatSocket("lingshan"))
+    const ws = lastWs()
+
+    expect(() => {
+      act(() => {
+        ws.onmessage?.(msgEvent("this is not valid json{"))
+      })
+    }).not.toThrow()
+
+    expect(useChatStore.getState().messages).toHaveLength(0)
+    expect(useChatStore.getState().capabilities).toEqual({
+      asr: false,
+      tts: false,
+      avatar: false,
+    })
   })
 
   test("onerror 触发 close 关闭连接", () => {

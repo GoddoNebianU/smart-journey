@@ -1,4 +1,5 @@
 import { MessageBubble } from "./MessageBubble"
+import { useShallow } from "zustand/react/shallow"
 import { useScenicAreaStore } from "../../stores/scenicArea"
 import type { ChatMessage } from "@/types"
 
@@ -8,7 +9,12 @@ interface MessageListProps {
 }
 
 export function MessageList({ messages, isLoading }: MessageListProps) {
-  const { scenicAreaId, scenicAreas } = useScenicAreaStore()
+  const { scenicAreaId, scenicAreas } = useScenicAreaStore(
+    useShallow((s) => ({
+      scenicAreaId: s.scenicAreaId,
+      scenicAreas: s.scenicAreas,
+    })),
+  )
   const currentArea = scenicAreas.find((a) => a.id === scenicAreaId)
   const areaName = currentArea?.name ?? "景区"
 

@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Link } from "react-router-dom"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { api } from "@/lib/api"
 import { handleApiError } from "@/lib/error"
@@ -7,7 +7,9 @@ import type { ScenicAreaListResponse } from "@/types"
 
 export default function Home() {
   const navigate = useNavigate()
-  const { scenicAreas, setScenicAreas, setScenicAreaId } = useScenicAreaStore()
+  const scenicAreas = useScenicAreaStore((s) => s.scenicAreas)
+  const setScenicAreas = useScenicAreaStore((s) => s.setScenicAreas)
+  const setScenicAreaId = useScenicAreaStore((s) => s.setScenicAreaId)
 
   useEffect(() => {
     api.get<ScenicAreaListResponse>("/scenic-areas")
@@ -48,9 +50,9 @@ export default function Home() {
         ))}
       </div>
 
-      <a href="/admin/login" className="mt-12 text-xs text-muted-foreground hover:text-foreground transition-colors">
+      <Link to="/admin/login" className="mt-12 text-xs text-muted-foreground hover:text-foreground transition-colors">
         管理端
-      </a>
+      </Link>
     </div>
   )
 }

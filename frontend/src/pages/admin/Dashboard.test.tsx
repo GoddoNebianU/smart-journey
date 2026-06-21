@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { useAdminStore } from "@/stores/admin"
+import type { SentimentTrendItem } from "@/types"
 
 vi.mock("@/lib/api", () => ({
   api: {
@@ -29,6 +30,27 @@ const dashboardData = {
   trend: [{ date: "2025-06-13", satisfaction: 0.8, sessions: 10 }],
 }
 
+const sentimentTrend: SentimentTrendItem[] = [
+  { date: "2025-06-12", positive: 70, neutral: 20, negative: 10 },
+]
+
+function setupGet(
+  dashboard: unknown = dashboardData,
+  sentiment: SentimentTrendItem[] | null = sentimentTrend,
+) {
+  vi.mocked(api.get).mockImplementation((url: string) => {
+    if (url.startsWith("/admin/dashboard")) {
+      return Promise.resolve(dashboard)
+    }
+    if (url.startsWith("/admin/reports/sentiment")) {
+      return sentiment === null
+        ? Promise.reject(new Error("network error"))
+        : Promise.resolve({ trend: sentiment })
+    }
+    return Promise.resolve({})
+  })
+}
+
 describe("Dashboard", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -51,7 +73,7 @@ describe("Dashboard", () => {
   })
 
   it("renders stat cards with today's metrics after data loads", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(dashboardData)
+    setupGet()
     render(
       <MemoryRouter>
         <Dashboard />
@@ -66,7 +88,7 @@ describe("Dashboard", () => {
   })
 
   it("renders the satisfaction value rounded to a percentage", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(dashboardData)
+    setupGet()
     render(
       <MemoryRouter>
         <Dashboard />
@@ -76,20 +98,44 @@ describe("Dashboard", () => {
   })
 
   it("renders the trend chart and hot topics sections", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(dashboardData)
+    setupGet()
     render(
       <MemoryRouter>
         <Dashboard />
       </MemoryRouter>,
     )
-    await waitFor(() => expect(screen.getByText("情感趋势")).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getAllByText("情感趋势").length).toBeGreaterThan(0),
+    )
     expect(screen.getByText("热门话题")).toBeInTheDocument()
-    // Dashboard passes no props to SentimentChart -> empty placeholder
+    expect(screen.queryByText("暂无情感数据")).not.toBeInTheDocument()
+  })
+
+  it("renders sentiment placeholder when trend is empty", async () => {
+    setupGet(dashboardData, [])
+    render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>,
+    )
+    await waitFor(() =>
+      expect(screen.getByText("暂无情感数据")).toBeInTheDocument(),
+    )
+  })
+
+  it("keeps dashboard working even if sentiment API fails", async () => {
+    setupGet(dashboardData, null)
+    render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByText("管理面板")).toBeInTheDocument())
     expect(screen.getByText("暂无情感数据")).toBeInTheDocument()
   })
 
   it("renders the top keywords in the keyword cloud", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(dashboardData)
+    setupGet()
     render(
       <MemoryRouter>
         <Dashboard />
@@ -100,15 +146,18 @@ describe("Dashboard", () => {
   })
 
   it("renders empty values when all metrics are zero", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
-      today: {
-        sessions: 0,
-        online_visitors: 0,
-        satisfaction: 0,
-        top_keywords: [],
+    setupGet(
+      {
+        today: {
+          sessions: 0,
+          online_visitors: 0,
+          satisfaction: 0,
+          top_keywords: [],
+        },
+        trend: [],
       },
-      trend: [],
-    })
+      [],
+    )
     render(
       <MemoryRouter>
         <Dashboard />
@@ -116,12 +165,11 @@ describe("Dashboard", () => {
     )
     await waitFor(() => expect(screen.getByText("今日会话")).toBeInTheDocument())
     expect(screen.getByText("0%")).toBeInTheDocument()
-    // KeywordCloud shows this placeholder for an empty keyword list
     expect(screen.getByText("暂无数据")).toBeInTheDocument()
   })
 
   it("keeps the spinner visible when the api call fails", async () => {
-    vi.mocked(api.get).mockRejectedValueOnce(new Error("network error"))
+    vi.mocked(api.get).mockRejectedValue(new Error("network error"))
     const { container } = render(
       <MemoryRouter>
         <Dashboard />

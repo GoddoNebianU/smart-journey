@@ -1,4 +1,5 @@
 import { useRef, useEffect } from "react"
+import { useShallow } from "zustand/react/shallow"
 import { useChatStore, type ChatStore } from "@/stores/chat"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { useChatSocket } from "@/hooks/useChatSocket"
@@ -7,8 +8,11 @@ import { ChatInputBar } from "@/components/chat/ChatInputBar"
 import { DigitalHuman } from "@/components/chat/DigitalHuman"
 
 export default function Chat() {
-  const { messages, isLoading } = useChatStore()
-  const { scenicAreaId } = useScenicAreaStore()
+  const { messages, isLoading } = useChatStore(useShallow((s) => ({
+    messages: s.messages,
+    isLoading: s.isLoading,
+  })))
+  const scenicAreaId = useScenicAreaStore((s) => s.scenicAreaId)
 
   if (!scenicAreaId) {
     return (

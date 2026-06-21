@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react"
-import { Card, Button, Row, Col, Typography, Alert, Space, Spin } from "antd"
+import { Card, Button, Row, Col, Typography, Alert, Space, Spin, message } from "antd"
 import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
 import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
-import type { SentimentTrendItem, KeywordItem, SentimentResponse, KeywordsResponse } from "@/types"
+import type { SentimentTrendItem, KeywordItem, SentimentResponse, KeywordsResponse, GenerateReportResponse } from "@/types"
 
 export default function Reports() {
   const [sentiment, setSentiment] = useState<SentimentTrendItem[]>([])
@@ -13,6 +13,7 @@ export default function Reports() {
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
+  const [report, setReport] = useState<string | null>(null)
   const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
   useEffect(() => {
@@ -33,12 +34,15 @@ export default function Reports() {
     setGenerating(true)
     setGenerateError(null)
     try {
-      await api.post("/admin/reports/generate", {
+      const data = await api.post<GenerateReportResponse>("/admin/reports/generate", {
         start_date: new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
         end_date: new Date().toISOString().slice(0, 10),
       })
-    } catch {
-      setGenerateError("报告生成功能暂未开放，敬请期待")
+      setReport(data.report)
+      message.success("报告生成成功")
+    } catch (err) {
+      handleApiError(err, "报告生成失败，请稍后重试")
+      setGenerateError("报告生成失败，请稍后重试")
     } finally {
       setGenerating(false)
     }
@@ -50,7 +54,7 @@ export default function Reports() {
         <Typography.Title level={3} style={{ margin: 0 }}>数据报告</Typography.Title>
         <Space>
           {generateError && (
-            <Alert description={generateError} type="warning" showIcon closable />
+            <Alert description={generateError} type="error" showIcon closable />
           )}
           <Button type="primary" onClick={handleGenerate} loading={generating}>
             生成报告
@@ -73,9 +77,15 @@ export default function Reports() {
         </Row>
 
         <Card title="AI 建议" style={{ marginTop: 16 }}>
-          <Typography.Text type="secondary">
-            报告生成功能将基于情感分析和关键词统计，自动生成运营建议。请点击"生成报告"获取最新分析。
-          </Typography.Text>
+          {report ? (
+            <Typography.Paragraph style={{ whiteSpace: "pre-wrap", margin: 0 }}>
+              {report}
+            </Typography.Paragraph>
+          ) : (
+            <Typography.Text type="secondary">
+              报告生成功能将基于情感分析和关键词统计，自动生成运营建议。请点击"生成报告"获取最新分析。
+            </Typography.Text>
+          )}
         </Card>
       </Spin>
     </div>

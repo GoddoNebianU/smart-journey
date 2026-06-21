@@ -8,7 +8,7 @@ import { api } from "@/lib/api"
 export default function Login() {
   const [key, setKey] = useState("")
   const [error, setError] = useState("")
-  const { login } = useAdminStore()
+  const login = useAdminStore((s) => s.login)
   const navigate = useNavigate()
 
   const handleLogin = async () => {

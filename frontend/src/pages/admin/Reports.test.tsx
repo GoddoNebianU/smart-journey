@@ -116,7 +116,7 @@ describe("Reports", () => {
     )
   })
 
-  it("shows a warning alert when generate fails", async () => {
+  it("shows an error alert when generate fails", async () => {
     setupGet()
     vi.mocked(api.post).mockRejectedValueOnce(new Error("unavailable"))
     render(
@@ -130,7 +130,28 @@ describe("Reports", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("报告生成功能暂未开放，敬请期待"),
+        screen.getByText("报告生成失败，请稍后重试"),
+      ).toBeInTheDocument(),
+    )
+  })
+
+  it("renders the generated report content on success", async () => {
+    setupGet()
+    vi.mocked(api.post).mockResolvedValueOnce({
+      report: "根据近期情感数据，建议加强周末导览服务。",
+    })
+    render(
+      <MemoryRouter>
+        <Reports />
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByText("美丽")).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole("button", { name: "生成报告" }))
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("根据近期情感数据，建议加强周末导览服务。"),
       ).toBeInTheDocument(),
     )
   })

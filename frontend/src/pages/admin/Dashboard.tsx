@@ -6,18 +6,24 @@ import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
 import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
-import type { DashboardData } from "@/types"
+import type { DashboardData, SentimentTrendItem, SentimentResponse } from "@/types"
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null)
+  const [sentiment, setSentiment] = useState<SentimentTrendItem[]>([])
   const scenicAreaId = useAdminStore((s) => s.scenicAreaId)
 
   useEffect(() => {
     if (!scenicAreaId) return
     setData(null)
-    api.get<DashboardData>("/admin/dashboard")
-      .then(setData)
-      .catch((err) => handleApiError(err, "加载面板数据失败"))
+    setSentiment([])
+    Promise.all([
+      api.get<DashboardData>("/admin/dashboard"),
+      api.get<SentimentResponse>("/admin/reports/sentiment").catch(() => null),
+    ]).then(([dashboardData, sentimentData]) => {
+      setData(dashboardData)
+      setSentiment(sentimentData?.trend ?? [])
+    }).catch((err) => handleApiError(err, "加载面板数据失败"))
   }, [scenicAreaId])
 
   if (!data) {
@@ -46,7 +52,7 @@ export default function Dashboard() {
       <Row gutter={16} style={{ marginTop: 24 }}>
         <Col span={12}>
           <Card title="情感趋势">
-            <SentimentChart />
+            <SentimentChart trend={sentiment.length > 0 ? sentiment : undefined} />
           </Card>
         </Col>
         <Col span={12}>

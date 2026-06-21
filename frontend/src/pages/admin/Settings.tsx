@@ -12,7 +12,7 @@ export default function Settings() {
   const [config, setConfig] = useState<AvatarConfig | null>(null)
   const [editing, setEditing] = useState(false)
   const [form] = Form.useForm()
-  const { apiKey } = useAdminStore()
+  const apiKey = useAdminStore((s) => s.apiKey)
 
   useEffect(() => {
     api.get<AvatarConfig>("/admin/avatar").then((data) => {
