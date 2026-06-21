@@ -30,6 +30,8 @@ class DocChunk(Base):
     doc_id: Mapped[str] = mapped_column(Text, ForeignKey("knowledge_docs.id"), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    # 全局索引策略下检索通过 _chunks_data 列表位置定位，此列保留用于 schema 兼容，
+    # 不再被写入（每文档独立索引已废弃）
     faiss_id: Mapped[int | None] = mapped_column(Integer)
 
     doc: Mapped["KnowledgeDoc"] = relationship(back_populates="chunks")

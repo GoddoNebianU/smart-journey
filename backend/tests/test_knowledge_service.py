@@ -1,4 +1,3 @@
-import os
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -58,7 +57,8 @@ class TestListDocs:
 class TestDeleteDoc:
     @pytest.mark.asyncio
     async def test_deletes_doc_and_chunks(self, db, seeded_docs):
-        result = await knowledge_service.delete_doc(db, "doc-1")
+        with patch("app.services.rag_service.build_index", new_callable=AsyncMock):
+            result = await knowledge_service.delete_doc(db, "doc-1")
         assert result is True
 
         doc_check = await db.execute(
@@ -73,18 +73,19 @@ class TestDeleteDoc:
 
     @pytest.mark.asyncio
     async def test_nonexistent_doc(self, db):
-        result = await knowledge_service.delete_doc(db, "no-doc")
+        with patch("app.services.rag_service.build_index", new_callable=AsyncMock):
+            result = await knowledge_service.delete_doc(db, "no-doc")
         assert result is False
 
     @pytest.mark.asyncio
-    async def test_delete_removes_faiss_index_file(self, db, tmp_path):
-        """删除文档时应同时清理磁盘上的 faiss 索引文件。"""
+    async def test_delete_triggers_global_index_rebuild(self, db, tmp_path):
+        """删除文档后应重建全局索引（而非清理每文档 faiss 文件）。"""
         area = ScenicArea(id="del-area", name="删除测试景区")
         db.add(area)
         await db.flush()
 
         doc = KnowledgeDoc(
-            id="doc-faiss",
+            id="doc-rebuild",
             scenic_area_id="del-area",
             filename="guide.txt",
             file_type="txt",
@@ -96,17 +97,43 @@ class TestDeleteDoc:
         db.add(doc)
         await db.commit()
 
-        index_dir = tmp_path / "faiss"
-        index_dir.mkdir()
-        index_file = index_dir / "doc-faiss.index"
-        index_file.write_bytes(b"fake-index")
-
-        with patch("app.services.knowledge_service.settings") as mock_settings:
-            mock_settings.data_dir = str(tmp_path)
-            result = await knowledge_service.delete_doc(db, "doc-faiss")
+        with patch("app.services.rag_service.build_index", new_callable=AsyncMock) as mock_rebuild:
+            result = await knowledge_service.delete_doc(db, "doc-rebuild")
 
         assert result is True
-        assert not index_file.exists()
+        mock_rebuild.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_delete_rebuild_failure_does_not_rollback(self, db, tmp_path):
+        """全局索引重建失败时文档仍应被删除（下次启动会重建索引）。"""
+        area = ScenicArea(id="del-area2", name="删除测试景区2")
+        db.add(area)
+        await db.flush()
+
+        doc = KnowledgeDoc(
+            id="doc-rebuild-fail",
+            scenic_area_id="del-area2",
+            filename="guide.txt",
+            file_type="txt",
+            file_path="/tmp/nonexistent_guide2.txt",
+            file_size=0,
+            status="completed",
+            chunk_count=0,
+        )
+        db.add(doc)
+        await db.commit()
+
+        with patch(
+            "app.services.rag_service.build_index",
+            side_effect=RuntimeError("rebuild failed"),
+        ):
+            result = await knowledge_service.delete_doc(db, "doc-rebuild-fail")
+
+        assert result is True
+        doc_check = await db.execute(
+            select(KnowledgeDoc).where(KnowledgeDoc.id == "doc-rebuild-fail")
+        )
+        assert doc_check.scalar_one_or_none() is None
 
 
 # ── 文本解析与文件类型辅助函数 ──────────────────────────────────────────
@@ -186,14 +213,14 @@ async def seeded_area(db):
 class TestUpload:
     @pytest.mark.asyncio
     async def test_upload_txt_indexes_and_persists_chunks(self, db, seeded_area, tmp_path):
-        """完整管线：txt → 解析 → 分块 → 写 doc_chunks → 构建 faiss → 状态 completed。"""
+        """完整管线：txt → 解析 → 分块 → 写 doc_chunks → 状态 completed → 重建全局索引。"""
         content = _long_text()
 
         with patch("app.services.knowledge_service.settings") as mock_settings, \
              patch(
-                 "app.services.knowledge_service.FaissIndex.build",
+                 "app.services.rag_service.build_index",
                  new_callable=AsyncMock,
-             ) as mock_faiss_build:
+             ) as mock_rebuild:
             mock_settings.data_dir = str(tmp_path)
 
             doc = await knowledge_service.upload(
@@ -205,10 +232,8 @@ class TestUpload:
             assert doc.chunk_count >= 1
             assert doc.file_type == "txt"
             assert doc.scenic_area_id == "upload-area"
-            # faiss.build 被调用，传入了分块文本列表
-            mock_faiss_build.assert_awaited_once()
-            texts_arg = mock_faiss_build.call_args[0][0]
-            assert len(texts_arg) == doc.chunk_count
+            # 全局索引在 upload 成功后被重建（替代旧的每文档索引）
+            mock_rebuild.assert_awaited_once()
 
         # 验证 DocChunk 已持久化
         chunk_result = await db.execute(
@@ -227,12 +252,12 @@ class TestUpload:
 
     @pytest.mark.asyncio
     async def test_upload_empty_text_completes_with_zero_chunks(self, db, seeded_area, tmp_path):
-        """空内容 → 无分块 → 状态 completed、chunk_count 0、走早退分支。"""
+        """空内容 → 无分块 → 状态 completed、chunk_count 0、走早退分支（不重建索引）。"""
         with patch("app.services.knowledge_service.settings") as mock_settings, \
              patch(
-                 "app.services.knowledge_service.FaissIndex.build",
+                 "app.services.rag_service.build_index",
                  new_callable=AsyncMock,
-             ) as mock_faiss_build:
+             ) as mock_rebuild:
             mock_settings.data_dir = str(tmp_path)
 
             doc = await knowledge_service.upload(
@@ -242,8 +267,8 @@ class TestUpload:
 
             assert doc.status == "completed"
             assert doc.chunk_count == 0
-            # 无分块时不应构建 faiss 索引
-            mock_faiss_build.assert_not_awaited()
+            # 空文档早退（return），不走全局索引重建
+            mock_rebuild.assert_not_awaited()
 
         chunk_result = await db.execute(
             select(DocChunk).where(DocChunk.doc_id == doc.id)
@@ -252,12 +277,20 @@ class TestUpload:
 
     @pytest.mark.asyncio
     async def test_upload_extract_error_sets_status_error(self, db, seeded_area, tmp_path):
-        """_extract_text 抛异常时 → 状态置为 error，不向上传播。"""
+        """_extract_text 抛异常时 → 状态置为 error，不重建全局索引，不向上传播。"""
         with patch("app.services.knowledge_service.settings") as mock_settings, \
+             patch(
+                 "app.services._extract_text",
+                 create=True,
+             ), \
              patch(
                  "app.services.knowledge_service._extract_text",
                  side_effect=RuntimeError("parse fail"),
-             ):
+             ), \
+             patch(
+                 "app.services.rag_service.build_index",
+                 new_callable=AsyncMock,
+             ) as mock_rebuild:
             mock_settings.data_dir = str(tmp_path)
 
             doc = await knowledge_service.upload(
@@ -267,13 +300,15 @@ class TestUpload:
 
             assert doc.status == "error"
             assert doc.chunk_count == 0
+            # 解析失败时早退 return，不触发全局索引重建
+            mock_rebuild.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_upload_docx_uses_docx_parser(self, db, seeded_area, tmp_path):
         """docx 文件 → file_type=docx → 调用 _parse_docx 提取文本。"""
         with patch("app.services.knowledge_service.settings") as mock_settings, \
              patch(
-                 "app.services.knowledge_service.FaissIndex.build",
+                 "app.services.rag_service.build_index",
                  new_callable=AsyncMock,
              ), \
              patch(
@@ -290,3 +325,44 @@ class TestUpload:
             assert doc.file_type == "docx"
             assert doc.status == "completed"
             mock_parse_docx.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_upload_index_rebuild_failure_keeps_doc_completed(self, db, seeded_area, tmp_path):
+        """全局索引重建失败时文档状态仍为 completed（下次启动会重建）。"""
+        content = _long_text()
+
+        with patch("app.services.knowledge_service.settings") as mock_settings, \
+             patch(
+                 "app.services.rag_service.build_index",
+                 side_effect=RuntimeError("rebuild failed"),
+             ):
+            mock_settings.data_dir = str(tmp_path)
+
+            doc = await knowledge_service.upload(
+                db, scenic_area_id="upload-area",
+                filename="guide.txt", file_data=content,
+            )
+
+            # 文档已落盘 + 分块已写入，状态保持 completed
+            assert doc.status == "completed"
+            assert doc.chunk_count >= 1
+
+    @pytest.mark.asyncio
+    async def test_upload_no_per_doc_faiss_index_file(self, db, seeded_area, tmp_path):
+        """上传后不应生成每文档独立 faiss 索引文件（死代码已移除）。"""
+        content = _long_text()
+
+        with patch("app.services.knowledge_service.settings") as mock_settings, \
+             patch("app.services.rag_service.build_index", new_callable=AsyncMock):
+            mock_settings.data_dir = str(tmp_path)
+
+            doc = await knowledge_service.upload(
+                db, scenic_area_id="upload-area",
+                filename="guide.txt", file_data=content,
+            )
+
+            # 验证不存在 {doc_id}.index 文件
+            faiss_dir = tmp_path / "faiss"
+            if faiss_dir.exists():
+                per_doc_index = faiss_dir / f"{doc.id}.index"
+                assert not per_doc_index.exists()

@@ -1,7 +1,9 @@
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 
 from app.models import DailyStat, InteractionLog, ScenicArea, Session
 from app.tasks.daily_aggregation import aggregate_daily_stats
@@ -45,7 +47,7 @@ class TestAggregateDailyStats:
         with patch("app.tasks.daily_aggregation.async_session", TestSession):
             with patch.object(DailyStat, "__init__", tracking_init):
                 try:
-                    await aggregate_daily_stats()
+                    await aggregate_daily_stats(target_date=date.today())
                 except Exception:
                     pass
 
@@ -53,3 +55,103 @@ class TestAggregateDailyStats:
         assert len(matching) >= 1
         assert matching[0]["scenic_area_id"] == "da-area"
         assert matching[0].get("total_messages", 0) >= 0
+
+    @pytest.mark.asyncio
+    async def test_default_target_is_yesterday(self, db, seeded_logs):
+        """不传 target_date 时默认聚合昨天（today - 1），修复原 yesterday=today 的 bug。"""
+        from tests.conftest import TestSession
+
+        with patch("app.tasks.daily_aggregation.async_session", TestSession):
+            await aggregate_daily_stats()
+
+        async with TestSession() as verify:
+            result = await verify.execute(
+                select(DailyStat).where(DailyStat.scenic_area_id == "da-area")
+            )
+            stats = result.scalars().all()
+            today = date.today()
+            yesterday = today - timedelta(days=1)
+            dates = {s.date for s in stats}
+            # 默认聚合昨天：记录日期应为 yesterday，不应是 today
+            assert yesterday in dates
+            assert today not in dates
+
+    @pytest.mark.asyncio
+    async def test_explicit_target_date_aggregates_that_date(self, db, seeded_logs):
+        """传入 target_date 时聚合指定日期（target_date 参数生效）。"""
+        from tests.conftest import TestSession
+
+        target = date.today()
+        with patch("app.tasks.daily_aggregation.async_session", TestSession):
+            await aggregate_daily_stats(target_date=target)
+
+        async with TestSession() as verify:
+            result = await verify.execute(
+                select(DailyStat).where(
+                    DailyStat.scenic_area_id == "da-area",
+                    DailyStat.date == target,
+                )
+            )
+            stats = result.scalars().all()
+            assert len(stats) == 1
+            assert stats[0].date == target
+            assert stats[0].total_messages >= 1
+
+    @pytest.mark.asyncio
+    async def test_upsert_updates_existing_no_duplicate(self, db, seeded_logs):
+        """同一 (area, date) 重复聚合应 upsert 更新而非插入新记录（防 UniqueConstraint 冲突）。"""
+        from tests.conftest import TestSession
+
+        target = date.today()
+        # 预插入一条"旧"记录，模拟定时任务重跑场景
+        existing = DailyStat(
+            id="pre-existing",
+            scenic_area_id="da-area",
+            date=target,
+            total_sessions=0,
+            total_messages=0,
+            positive_count=0,
+            negative_count=0,
+            top_keywords="[]",
+        )
+        db.add(existing)
+        await db.commit()
+
+        with patch("app.tasks.daily_aggregation.async_session", TestSession):
+            await aggregate_daily_stats(target_date=target)
+
+        async with TestSession() as verify:
+            result = await verify.execute(
+                select(DailyStat).where(
+                    DailyStat.scenic_area_id == "da-area",
+                    DailyStat.date == target,
+                )
+            )
+            stats = result.scalars().all()
+            # 关键：仍只有 1 条记录（upsert 更新，未新增）
+            assert len(stats) == 1
+            assert stats[0].id == "pre-existing"
+            # 字段被更新（原 total_messages=0 → 现 >=1）
+            assert stats[0].total_messages >= 1
+
+    @pytest.mark.asyncio
+    async def test_upsert_idempotent_multiple_runs(self, db, seeded_logs):
+        """多次连续调用不应产生重复记录（定时任务重跑安全）。"""
+        from tests.conftest import TestSession
+
+        target = date.today()
+        with patch("app.tasks.daily_aggregation.async_session", TestSession):
+            await aggregate_daily_stats(target_date=target)
+            await aggregate_daily_stats(target_date=target)
+            await aggregate_daily_stats(target_date=target)
+
+        async with TestSession() as verify:
+            result = await verify.execute(
+                select(DailyStat).where(
+                    DailyStat.scenic_area_id == "da-area",
+                    DailyStat.date == target,
+                )
+            )
+            stats = result.scalars().all()
+            assert len(stats) == 1
+

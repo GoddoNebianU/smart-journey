@@ -1,6 +1,7 @@
 from loguru import logger
 
 from app.database import init_db
+from app.tasks.daily_aggregation import aggregate_daily_stats, scheduler
 
 
 async def startup():
@@ -14,8 +15,25 @@ async def startup():
     except Exception as e:
         logger.warning(f"RAG index build failed: {e}")
 
+    # 接线定时任务：每日 0:05 聚合昨天数据。replace_existing 保证 startup
+    # 重复调用时不会重复注册（幂等，供测试与异常重启使用）
+    scheduler.add_job(
+        aggregate_daily_stats,
+        "cron",
+        hour=0,
+        minute=5,
+        id="daily_aggregation",
+        replace_existing=True,
+    )
+    if not scheduler.running:
+        await scheduler.start()
+        logger.info("Scheduler started (daily aggregation @ 00:05)")
+
     logger.info("Startup complete")
 
 
 def shutdown():
+    if scheduler.running:
+        scheduler.shutdown(wait=False)
+        logger.info("Scheduler shutdown")
     logger.info("Shutdown")

@@ -1,9 +1,7 @@
 from datetime import date
-from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select
 
 from app.models import DailyStat, InteractionLog, ScenicArea, Session
 from app.services import analytics_service
@@ -58,34 +56,9 @@ class TestGetDashboard:
         assert result.today.satisfaction == 0.0
 
 
-class TestRunDailyAggregation:
-    @pytest.mark.asyncio
-    async def test_creates_daily_stat(self, db, seeded_interactions):
-        from tests.conftest import TestSession
+class TestAnalyticsServiceHasNoAggregation:
+    def test_run_daily_aggregation_removed(self):
+        """run_daily_aggregation 已删除，日报聚合唯一实现迁移到 daily_aggregation 模块。"""
+        assert not hasattr(analytics_service, "run_daily_aggregation")
+        assert not hasattr(analytics_service, "_extract_keywords")
 
-        with patch("app.services.analytics_service.async_session", TestSession):
-            await analytics_service.run_daily_aggregation(target_date=date.today())
-
-        async with TestSession() as verify_db:
-            result = await verify_db.execute(
-                select(DailyStat).where(
-                    DailyStat.scenic_area_id == "as-area",
-                    DailyStat.date == date.today(),
-                )
-            )
-            stats = result.scalars().all()
-            found = False
-            for s in stats:
-                if s.total_messages > 0:
-                    found = True
-                    break
-            assert found
-
-
-class TestExtractKeywords:
-    def test_extracts_keywords(self):
-        texts = ["灵山大佛非常壮观", "大佛的景色很好"]
-        result = analytics_service._extract_keywords(texts, top_n=5)
-        assert len(result) > 0
-        assert all(isinstance(kw.word, str) for kw in result)
-        assert all(kw.count > 0 for kw in result)

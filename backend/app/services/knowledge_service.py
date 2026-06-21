@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.rag.chunker import chunk_text
-from app.core.rag.faiss_index import FaissIndex
 from app.models import DocChunk, KnowledgeDoc
 from app.schemas.knowledge import KnowledgeDocItem, KnowledgeListResponse
 
@@ -107,14 +106,6 @@ async def upload(
 
         logger.info(f"文档分块完成: doc_id={doc_id}, chunk 数量={len(chunks_data)}")
 
-        chunk_texts = [c["content"] for c in chunks_data]
-        faiss = FaissIndex()
-        await faiss.build(chunk_texts)
-
-        faiss_index_path = os.path.join(settings.data_dir, "faiss", f"{doc_id}.index")
-        os.makedirs(os.path.dirname(faiss_index_path), exist_ok=True)
-        faiss.save(faiss_index_path)
-
         doc.status = "completed"
         doc.chunk_count = len(chunks_data)
         await db.commit()
@@ -122,6 +113,16 @@ async def upload(
     except Exception:
         doc.status = "error"
         await db.commit()
+        return doc
+
+    # 上传成功后重建全局索引，使新文档立即可被检索（无需重启）。
+    # 全局索引是检索的唯一真实来源，每文档独立索引已废弃。
+    try:
+        from app.services.rag_service import build_index
+        await build_index()
+        logger.info(f"全局索引已重建: doc_id={doc_id}")
+    except Exception:
+        logger.warning(f"全局索引重建失败（文档已入库，下次启动会重建）: doc_id={doc_id}")
 
     return doc
 
@@ -136,14 +137,20 @@ async def delete_doc(db: AsyncSession, doc_id: str) -> bool:
     if doc.file_path and os.path.exists(doc.file_path):
         os.remove(doc.file_path)
 
-    faiss_index_path = os.path.join(settings.data_dir, "faiss", f"{doc_id}.index")
-    if os.path.exists(faiss_index_path):
-        os.remove(faiss_index_path)
-
     await db.execute(delete(DocChunk).where(DocChunk.doc_id == doc_id))
     await db.delete(doc)
     await db.commit()
     logger.info(f"文档删除: doc_id={doc_id}, filename={doc.filename}")
+
+    # 删除文档后重建全局索引，使检索结果不再包含已删除的文档。
+    # 全局索引是检索的唯一真实来源，不再维护每文档独立索引文件。
+    try:
+        from app.services.rag_service import build_index
+        await build_index()
+        logger.info(f"全局索引已重建（文档删除后）: doc_id={doc_id}")
+    except Exception:
+        logger.warning(f"全局索引重建失败（文档已删除，下次启动会重建）: doc_id={doc_id}")
+
     return True
 
 

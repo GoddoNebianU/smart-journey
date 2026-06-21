@@ -2,39 +2,22 @@ from __future__ import annotations
 
 import json
 import logging
-import uuid
-from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 import httpx
-import jieba
-from sqlalchemy import and_, func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.database import async_session
-from app.models import DailyStat, InteractionLog, Session
+from app.models import DailyStat
 from app.schemas.report import (
     DashboardResponse,
-    KeywordItem,
     SentimentResponse,
     SentimentTrendItem,
     TrendItem,
 )
 
 logger = logging.getLogger(__name__)
-
-_STOPWORDS = set("的了是在我有个人这那他她它们来去到说着会和就都而但被把让".split())
-
-
-def _extract_keywords(texts: list[str], top_n: int = 10) -> list[KeywordItem]:
-    counter: Counter[str] = Counter()
-    for text in texts:
-        words = jieba.lcut(text)
-        for w in words:
-            if len(w) >= 2 and w not in _STOPWORDS:
-                counter[w] += 1
-    return [KeywordItem(word=w, count=c) for w, c in counter.most_common(top_n)]
 
 
 async def get_dashboard(db: AsyncSession, scenic_area_id: str) -> DashboardResponse:
@@ -120,66 +103,6 @@ async def get_sentiment_trend(
         )
 
     return SentimentResponse(trend=items)
-
-
-async def run_daily_aggregation(target_date: date | None = None) -> None:
-    if target_date is None:
-        target_date = date.today() - timedelta(days=1)
-
-    async with async_session() as db:
-        stmt = select(Session).where(
-            func.date(Session.started_at) == target_date
-        )
-        result = await db.execute(stmt)
-        sessions = result.scalars().all()
-
-        scenic_area_ids = set(s.scenic_area_id for s in sessions)
-        for area_id in scenic_area_ids:
-            session_ids = [s.id for s in sessions if s.scenic_area_id == area_id]
-
-            session_count = len(session_ids)
-
-            msg_stmt = select(InteractionLog).where(
-                InteractionLog.session_id.in_(session_ids)
-            )
-            msg_result = await db.execute(msg_stmt)
-            messages = msg_result.scalars().all()
-
-            total_messages = len(messages)
-            positive_count = sum(1 for m in messages if m.sentiment == "positive")
-            negative_count = sum(1 for m in messages if m.sentiment == "negative")
-
-            user_messages = [m.content for m in messages if m.role == "user"]
-            keywords = _extract_keywords(user_messages, top_n=10)
-            top_keywords = json.dumps([k.model_dump() for k in keywords], ensure_ascii=False)
-
-            stat_stmt = select(DailyStat).where(
-                DailyStat.scenic_area_id == area_id,
-                DailyStat.date == target_date,
-            )
-            stat_result = await db.execute(stat_stmt)
-            stat = stat_result.scalar_one_or_none()
-
-            if stat is None:
-                stat = DailyStat(
-                    id=str(uuid.uuid4()),
-                    scenic_area_id=area_id,
-                    date=target_date,
-                    total_sessions=session_count,
-                    total_messages=total_messages,
-                    positive_count=positive_count,
-                    negative_count=negative_count,
-                    top_keywords=top_keywords,
-                )
-                db.add(stat)
-            else:
-                stat.total_sessions = session_count
-                stat.total_messages = total_messages
-                stat.positive_count = positive_count
-                stat.negative_count = negative_count
-                stat.top_keywords = top_keywords
-
-            await db.commit()
 
 
 async def generate_report(
