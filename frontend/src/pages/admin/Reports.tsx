@@ -3,6 +3,7 @@ import { Card, Button, Row, Col, Typography, Alert, Space, Spin } from "antd"
 import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
 import type { SentimentTrendItem, KeywordItem, SentimentResponse, KeywordsResponse } from "@/types"
 
@@ -25,7 +26,7 @@ export default function Reports() {
     ]).then(([sentimentData, keywordsData]) => {
       setSentiment(sentimentData.trend || [])
       setKeywords(keywordsData.keywords || [])
-    }).catch(() => {}).finally(() => setLoading(false))
+    }).catch((err) => handleApiError(err, "加载报告数据失败")).finally(() => setLoading(false))
   }, [scenicAreaId])
 
   const handleGenerate = async () => {

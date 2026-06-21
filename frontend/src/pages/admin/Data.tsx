@@ -3,6 +3,7 @@ import { Table, Button, Tag, Modal, Form, Input, InputNumber, Tabs, Space, messa
 import { PlusOutlined, UploadOutlined } from "@ant-design/icons"
 import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
 import type { Attraction, RouteAdminItem } from "@/types"
 
@@ -42,11 +43,15 @@ export default function Data() {
 
   const loadAttractions = () => {
     if (!scenicAreaId) return
-    api.get<{ attractions: Attraction[] }>("/admin/attractions").then((d) => setAttractions(d.attractions || [])).catch(() => {})
+    api.get<{ attractions: Attraction[] }>("/admin/attractions")
+      .then((d) => setAttractions(d.attractions || []))
+      .catch((err) => handleApiError(err, "加载景点列表失败"))
   }
   const loadRoutes = () => {
     if (!scenicAreaId) return
-    api.get<{ routes: RouteAdminItem[] }>("/admin/routes").then((d) => setRoutes(d.routes || [])).catch(() => {})
+    api.get<{ routes: RouteAdminItem[] }>("/admin/routes")
+      .then((d) => setRoutes(d.routes || []))
+      .catch((err) => handleApiError(err, "加载路线列表失败"))
   }
 
   useEffect(() => { loadAttractions(); loadRoutes() }, [scenicAreaId])

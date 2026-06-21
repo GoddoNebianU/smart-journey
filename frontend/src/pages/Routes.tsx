@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import type { RouteItem, RouteListResponse } from "@/types"
 
 export default function Routes() {
@@ -11,7 +12,7 @@ export default function Routes() {
   useEffect(() => {
     api.get<RouteListResponse>("/routes").then((data) => {
       setRoutes(data.routes || [])
-    }).catch(() => {})
+    }).catch((err) => handleApiError(err, "加载路线列表失败"))
   }, [])
 
   const allTags = [...new Set(routes.flatMap((r) => r.tags ?? []))]

@@ -26,29 +26,30 @@ vi.mock("react-router-dom", async () => {
 })
 
 // Mock antd with Layout sub-components
-vi.mock("antd", () => {
-  const React = require("react")
+vi.mock("antd", async () => {
+  const React: typeof import("react") = await vi.importActual("react")
 
-  const Sider = ({ children }: any) =>
+  type Props = { children?: React.ReactNode }
+  const Sider = ({ children }: Props) =>
     React.createElement("div", { "data-testid": "sider" }, children)
-  const Header = ({ children }: any) =>
+  const Header = ({ children }: Props) =>
     React.createElement("div", { "data-testid": "header" }, children)
-  const Content = ({ children }: any) =>
+  const Content = ({ children }: Props) =>
     React.createElement("div", { "data-testid": "content" }, children)
 
   const Layout = Object.assign(
-    ({ children, style }: any) =>
-      React.createElement("div", { style }, children),
+    ({ children }: Props) =>
+      React.createElement("div", {}, children),
     { Sider, Header, Content },
   )
 
   return {
     Layout,
-    Menu: ({ items, onClick }: any) =>
+    Menu: ({ items, onClick }: { items?: Array<{ key: string; label: string }>; onClick?: (e: { key: string }) => void }) =>
       React.createElement(
         "div",
         { "data-testid": "menu" },
-        items?.map((item: any) =>
+        items?.map((item) =>
           React.createElement(
             "div",
             { key: item.key, onClick: () => onClick?.({ key: item.key }) },
@@ -56,18 +57,23 @@ vi.mock("antd", () => {
           ),
         ),
       ),
-    Button: ({ children, onClick }: any) =>
+    Button: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) =>
       React.createElement("button", { onClick }, children),
-    Select: ({ value, placeholder, onChange, options }: any) =>
+    Select: ({ value, placeholder, onChange, options }: {
+      value?: string
+      placeholder?: string
+      onChange?: (v: string) => void
+      options?: Array<{ value: string; label: string }>
+    }) =>
       React.createElement(
         "select",
         {
           "data-testid": "scenic-select",
           value: value || "",
-          onChange: (e: any) => onChange?.(e.target.value),
+          onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onChange?.(e.target.value),
         },
         React.createElement("option", { value: "" }, placeholder),
-        options?.map((option: any) =>
+        options?.map((option) =>
           React.createElement(
             "option",
             { key: option.value, value: option.value },
@@ -78,8 +84,8 @@ vi.mock("antd", () => {
   }
 })
 
-vi.mock("@ant-design/icons", () => {
-  const React = require("react")
+vi.mock("@ant-design/icons", async () => {
+  const React: typeof import("react") = await vi.importActual("react")
   return {
     DashboardOutlined: () => React.createElement("span", null, "DashboardIcon"),
     BookOutlined: () => React.createElement("span", null, "BookIcon"),

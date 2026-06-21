@@ -43,7 +43,9 @@ function renderPage(initialPath = "/routes") {
 
 // 筛选条标签（可点击）在路线卡片标签之前渲染，取 [0] 即筛选条的 chip
 function getChip(text: string) {
-  return screen.getAllByText(text)[0]
+  const chip = screen.getAllByText(text)[0]
+  if (!chip) throw new Error(`chip "${text}" not found`)
+  return chip
 }
 
 describe("Routes page", () => {
@@ -51,7 +53,6 @@ describe("Routes page", () => {
     mockGet.mockReset()
     useScenicAreaStore.setState({
       scenicAreaId: "lingshan",
-      scenicArea: { id: "lingshan", name: "灵山胜境", description: "", attraction_count: 0 },
       scenicAreas: [],
     })
   })

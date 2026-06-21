@@ -1,5 +1,6 @@
-import { lazy, type ReactNode } from "react"
+import { lazy, Suspense, type ReactNode } from "react"
 import { createBrowserRouter, Navigate } from "react-router-dom"
+import { Spin } from "antd"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { useAdminStore } from "@/stores/admin"
 import AdminLayout from "@/components/admin/AdminLayout"
@@ -16,6 +17,18 @@ const Data = lazy(() => import("@/pages/admin/Data"))
 const Reports = lazy(() => import("@/pages/admin/Reports"))
 const Settings = lazy(() => import("@/pages/admin/Settings"))
 
+function RouteLoading() {
+  return (
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
+      <Spin size="large" />
+    </div>
+  )
+}
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<RouteLoading />}>{children}</Suspense>
+}
+
 function RequireScenicArea({ children }: { children: ReactNode }) {
   const scenicAreaId = useScenicAreaStore((s) => s.scenicAreaId)
   if (!scenicAreaId) return <Navigate to="/" replace />
@@ -29,25 +42,25 @@ function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 export const router = createBrowserRouter([
-  { path: "/", element: <Home /> },
+  { path: "/", element: <Lazy><Home /></Lazy> },
   {
     element: <RequireScenicArea><ScenicAreaLayout /></RequireScenicArea>,
     children: [
-      { path: "/chat", element: <Chat /> },
-      { path: "/routes", element: <Routes /> },
-      { path: "/routes/:id", element: <RouteDetail /> },
+      { path: "/chat", element: <Lazy><Chat /></Lazy> },
+      { path: "/routes", element: <Lazy><Routes /></Lazy> },
+      { path: "/routes/:id", element: <Lazy><RouteDetail /></Lazy> },
     ],
   },
-  { path: "/admin/login", element: <Login /> },
+  { path: "/admin/login", element: <Lazy><Login /></Lazy> },
   {
     path: "/admin",
     element: <RequireAuth><AdminLayout /></RequireAuth>,
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: "knowledge", element: <Knowledge /> },
-      { path: "data", element: <Data /> },
-      { path: "reports", element: <Reports /> },
-      { path: "settings", element: <Settings /> },
+      { index: true, element: <Lazy><Dashboard /></Lazy> },
+      { path: "knowledge", element: <Lazy><Knowledge /></Lazy> },
+      { path: "data", element: <Lazy><Data /></Lazy> },
+      { path: "reports", element: <Lazy><Reports /></Lazy> },
+      { path: "settings", element: <Lazy><Settings /></Lazy> },
     ],
   },
 ])

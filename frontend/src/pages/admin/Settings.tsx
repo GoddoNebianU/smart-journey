@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { Card, Button, Form, Input, Select, Slider, Upload, Typography, Space, message } from "antd"
 import { UploadOutlined } from "@ant-design/icons"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
 import type { AvatarConfig } from "@/types"
 
@@ -23,7 +24,7 @@ export default function Settings() {
           voice_speed: data.voice_speed || 1.0,
         })
       }
-    }).catch(() => {})
+    }).catch((err) => handleApiError(err, "加载数字人配置失败"))
   }, [form])
 
   const handleSave = async () => {

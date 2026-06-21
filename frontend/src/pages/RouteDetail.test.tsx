@@ -65,7 +65,6 @@ describe("RouteDetail page", () => {
     mockGet.mockReset()
     useScenicAreaStore.setState({
       scenicAreaId: "lingshan",
-      scenicArea: { id: "lingshan", name: "灵山胜境", description: "", attraction_count: 0 },
       scenicAreas: [],
     })
   })

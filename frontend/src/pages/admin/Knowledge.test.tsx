@@ -118,7 +118,10 @@ describe("Knowledge", () => {
     )
     await waitFor(() => expect(screen.getByText("guide.pdf")).toBeInTheDocument())
 
-    fireEvent.click(screen.getAllByText("删除")[0])
+    const deleteButtons = screen.getAllByText("删除")
+    const firstDelete = deleteButtons[0]
+    if (!firstDelete) throw new Error("delete button not found")
+    fireEvent.click(firstDelete)
 
     await waitFor(() =>
       expect(vi.mocked(api.delete)).toHaveBeenCalledWith("/admin/knowledge/d1"),
@@ -169,7 +172,10 @@ describe("Knowledge", () => {
       </MemoryRouter>,
     )
     await waitFor(() => expect(screen.getByText("guide.pdf")).toBeInTheDocument())
-    fireEvent.click(screen.getAllByText("删除")[0])
+    const deleteButtons = screen.getAllByText("删除")
+    const firstDelete = deleteButtons[0]
+    if (!firstDelete) throw new Error("delete button not found")
+    fireEvent.click(firstDelete)
     await waitFor(() =>
       expect(screen.getByText("删除失败")).toBeInTheDocument(),
     )

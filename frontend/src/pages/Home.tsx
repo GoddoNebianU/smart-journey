@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { useScenicAreaStore } from "@/stores/scenicArea"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import type { ScenicAreaListResponse } from "@/types"
 
 export default function Home() {
@@ -11,7 +12,7 @@ export default function Home() {
   useEffect(() => {
     api.get<ScenicAreaListResponse>("/scenic-areas")
       .then((data) => setScenicAreas(data.areas || []))
-      .catch(() => {})
+      .catch((err) => handleApiError(err, "加载景区列表失败"))
   }, [setScenicAreas])
 
   function handleSelect(id: string) {

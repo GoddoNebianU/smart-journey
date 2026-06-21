@@ -17,7 +17,7 @@ describe("FloatingTop", () => {
   })
 
   it("does not render (merged into FloatingNav)", () => {
-    useScenicAreaStore.setState({ scenicAreaId: "a1", scenicAreas: [{ id: "a1", name: "灵山" }] })
+    useScenicAreaStore.setState({ scenicAreaId: "a1", scenicAreas: [{ id: "a1", name: "灵山", description: "", attraction_count: 0 }] })
     const { container } = render(<MemoryRouter><FloatingTop /></MemoryRouter>)
     expect(container.innerHTML).toBe("")
   })
@@ -41,7 +41,7 @@ describe("FloatingNav", () => {
   })
 
   it("shows area name and admin link (merged from FloatingTop)", () => {
-    useScenicAreaStore.setState({ scenicAreaId: "a1", scenicAreas: [{ id: "a1", name: "灵山" }] })
+    useScenicAreaStore.setState({ scenicAreaId: "a1", scenicAreas: [{ id: "a1", name: "灵山", description: "", attraction_count: 0 }] })
     render(<MemoryRouter><FloatingNav /></MemoryRouter>)
     expect(screen.getByText("灵山")).toBeInTheDocument()
     expect(screen.getByRole("link")).toHaveAttribute("href", "/admin/login")
@@ -62,7 +62,7 @@ describe("FloatingNav", () => {
   })
 
   it("shows immersion toggle on /chat and toggles showHuman", async () => {
-    useScenicAreaStore.setState({ scenicAreaId: "a1", scenicAreas: [{ id: "a1", name: "灵山" }] })
+    useScenicAreaStore.setState({ scenicAreaId: "a1", scenicAreas: [{ id: "a1", name: "灵山", description: "", attraction_count: 0 }] })
     useChatStore.setState({ showHuman: false })
     render(<MemoryRouter initialEntries={["/chat"]}><FloatingNav /></MemoryRouter>)
 

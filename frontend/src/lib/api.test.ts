@@ -45,6 +45,12 @@ function mockScenicAreaState(scenicAreaId: string | null) {
 describe("ApiClient", () => {
   let fetchMock: ReturnType<typeof vi.fn>
 
+  function callAt(idx = 0): [string, RequestInit] {
+    const call = fetchMock.mock.calls[idx]
+    if (!call) throw new Error(`expected fetch call #${idx}, got none`)
+    return call as [string, RequestInit]
+  }
+
   beforeEach(() => {
     fetchMock = vi.fn()
     vi.stubGlobal("fetch", fetchMock)
@@ -65,7 +71,7 @@ describe("ApiClient", () => {
 
     await api.get("/attractions")
 
-    const url = fetchMock.mock.calls[0][0] as string
+    const [url] = callAt()
     expect(url).toContain("/api/attractions")
     expect(url).toContain("scenic_area_id=sp-001")
     expect(url).not.toContain("&scenic_area_id")
@@ -78,7 +84,7 @@ describe("ApiClient", () => {
 
     await api.get("/admin/dashboard")
 
-    const url = fetchMock.mock.calls[0][0] as string
+    const [url] = callAt()
     expect(url).toContain("scenic_area_id=admin-area-1")
     expect(url).not.toContain("tourist-area-1")
   })
@@ -89,7 +95,7 @@ describe("ApiClient", () => {
 
     await api.get("/test")
 
-    const options = fetchMock.mock.calls[0][1] as RequestInit
+    const [, options] = callAt()
     const headers = options.headers as Headers
     expect(headers.get("Authorization")).toBeNull()
   })
@@ -100,7 +106,7 @@ describe("ApiClient", () => {
 
     await api.get("/test")
 
-    const options = fetchMock.mock.calls[0][1] as RequestInit
+    const [, options] = callAt()
     const headers = options.headers as Headers
     expect(headers.get("Authorization")).toBe("Bearer secret-token")
   })
@@ -110,7 +116,7 @@ describe("ApiClient", () => {
 
     await api.post("/test", { key: "val" })
 
-    const options = fetchMock.mock.calls[0][1] as RequestInit
+    const [, options] = callAt()
     expect(options.method).toBe("POST")
     expect(options.body).toBe('{"key":"val"}')
   })
@@ -120,7 +126,7 @@ describe("ApiClient", () => {
 
     await api.put("/test", { key: "val" })
 
-    const options = fetchMock.mock.calls[0][1] as RequestInit
+    const [, options] = callAt()
     expect(options.method).toBe("PUT")
     expect(options.body).toBe('{"key":"val"}')
   })
@@ -130,7 +136,7 @@ describe("ApiClient", () => {
 
     await api.delete("/test")
 
-    const options = fetchMock.mock.calls[0][1] as RequestInit
+    const [, options] = callAt()
     expect(options.method).toBe("DELETE")
     expect(options.body).toBeUndefined()
   })
@@ -165,7 +171,7 @@ describe("ApiClient", () => {
 
     await api.get("/attractions")
 
-    const url = fetchMock.mock.calls[0][0] as string
+    const [url] = callAt()
     expect(url).toBe("/api/attractions")
     expect(url).not.toContain("scenic_area_id")
   })
@@ -176,7 +182,7 @@ describe("ApiClient", () => {
 
     await api.get("/attractions?category=nature")
 
-    const url = fetchMock.mock.calls[0][0] as string
+    const [url] = callAt()
     expect(url).toContain(
       "/api/attractions?category=nature&scenic_area_id=sp-002"
     )
@@ -190,7 +196,7 @@ describe("ApiClient", () => {
 
       await api.upload("/admin/knowledge", formData)
 
-      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+      const [url, options] = callAt()
       expect(url).toContain("/api/admin/knowledge")
       expect(options.method).toBe("POST")
       expect(options.body).toBe(formData)
@@ -202,7 +208,7 @@ describe("ApiClient", () => {
 
       await api.upload("/admin/knowledge", formData)
 
-      const options = fetchMock.mock.calls[0][1] as RequestInit
+      const [, options] = callAt()
       const headers = options.headers as Headers
       expect(headers.get("Content-Type")).toBeNull()
     })
@@ -213,7 +219,7 @@ describe("ApiClient", () => {
 
       await api.upload("/admin/knowledge", new FormData())
 
-      const options = fetchMock.mock.calls[0][1] as RequestInit
+      const [, options] = callAt()
       const headers = options.headers as Headers
       expect(headers.get("Authorization")).toBe("Bearer upload-token")
     })
@@ -224,7 +230,7 @@ describe("ApiClient", () => {
 
       await api.upload("/admin/knowledge", new FormData())
 
-      const options = fetchMock.mock.calls[0][1] as RequestInit
+      const [, options] = callAt()
       const headers = options.headers as Headers
       expect(headers.get("Authorization")).toBeNull()
     })
@@ -235,7 +241,7 @@ describe("ApiClient", () => {
 
       await api.upload("/admin/knowledge", new FormData())
 
-      const url = fetchMock.mock.calls[0][0] as string
+      const [url] = callAt()
       expect(url).toContain("scenic_area_id=area-upload")
     })
 

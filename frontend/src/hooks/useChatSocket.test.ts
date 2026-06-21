@@ -72,8 +72,13 @@ describe("useChatSocket", () => {
 
   /** 获取最近一次创建的 MockWebSocket 实例 */
   function lastWs(): MockWebSocket {
-    const ws = MockWebSocket.instances[MockWebSocket.instances.length - 1]
-    if (!ws) throw new Error("No MockWebSocket instance was created")
+    return wsAt(-1)
+  }
+
+  function wsAt(idx: number): MockWebSocket {
+    const list = MockWebSocket.instances
+    const ws = list.at(idx)
+    if (!ws) throw new Error(`No MockWebSocket instance at index ${idx}`)
     return ws
   }
 
@@ -132,8 +137,9 @@ describe("useChatSocket", () => {
     // 同时 chat store 应该新增一条 user 消息并进入 loading
     const state = useChatStore.getState()
     expect(state.messages).toHaveLength(1)
-    expect(state.messages[0].type).toBe("user")
-    expect(state.messages[0].content).toBe("你好灵山")
+    const [firstMsg] = state.messages
+    expect(firstMsg?.type).toBe("user")
+    expect(firstMsg?.content).toBe("你好灵山")
     expect(state.isLoading).toBe(true)
   })
 
@@ -179,9 +185,10 @@ describe("useChatSocket", () => {
 
     const msgs = useChatStore.getState().messages
     expect(msgs).toHaveLength(1)
-    expect(msgs[0].type).toBe("assistant")
-    expect(msgs[0].content).toBe("欢迎来到灵山胜境")
-    expect(msgs[0].audioUrl).toBe("https://cdn.example.com/a.mp3")
+    const [msg] = msgs
+    expect(msg?.type).toBe("assistant")
+    expect(msg?.content).toBe("欢迎来到灵山胜境")
+    expect(msg?.audioUrl).toBe("https://cdn.example.com/a.mp3")
     // 收到消息后 loading 应被关闭
     expect(useChatStore.getState().isLoading).toBe(false)
   })
@@ -225,7 +232,7 @@ describe("useChatSocket", () => {
     vi.useFakeTimers()
     renderHook(() => useChatSocket("lingshan"))
     expect(MockWebSocket.instances).toHaveLength(1)
-    const ws = MockWebSocket.instances[0]
+    const ws = wsAt(0)
 
     // 模拟连接关闭
     act(() => {
@@ -241,7 +248,7 @@ describe("useChatSocket", () => {
     })
     // 重连创建新 WebSocket
     expect(MockWebSocket.instances).toHaveLength(2)
-    expect(MockWebSocket.instances[1].url).toBe(ws.url)
+    expect(wsAt(1).url).toBe(ws.url)
   })
 
   test("onerror 触发 close 关闭连接", () => {

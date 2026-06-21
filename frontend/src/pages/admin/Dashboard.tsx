@@ -4,6 +4,7 @@ import { StatsCard } from "@/components/admin/StatsCard"
 import { SentimentChart } from "@/components/admin/SentimentChart"
 import { KeywordCloud } from "@/components/admin/KeywordCloud"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
 import type { DashboardData } from "@/types"
 
@@ -14,7 +15,9 @@ export default function Dashboard() {
   useEffect(() => {
     if (!scenicAreaId) return
     setData(null)
-    api.get<DashboardData>("/admin/dashboard").then(setData).catch(() => {})
+    api.get<DashboardData>("/admin/dashboard")
+      .then(setData)
+      .catch((err) => handleApiError(err, "加载面板数据失败"))
   }, [scenicAreaId])
 
   if (!data) {

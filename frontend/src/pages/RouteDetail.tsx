@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import type { RouteDetail, AttractionDetail } from "@/types"
 
 export default function RouteDetail() {
@@ -11,7 +12,10 @@ export default function RouteDetail() {
 
   useEffect(() => {
     if (!id) return
-    api.get<RouteDetail>(`/routes/${id}`).then((data) => setRoute(data)).catch(() => {}).finally(() => setLoading(false))
+    api.get<RouteDetail>(`/routes/${id}`)
+      .then((data) => setRoute(data))
+      .catch((err) => handleApiError(err, "加载路线详情失败"))
+      .finally(() => setLoading(false))
   }, [id])
 
   if (loading) return <p className="text-center py-20 text-muted-foreground">加载中...</p>

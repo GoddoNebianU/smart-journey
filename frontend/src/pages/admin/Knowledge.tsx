@@ -4,6 +4,7 @@ import { UploadOutlined, DeleteOutlined } from "@ant-design/icons"
 import type { UploadProps } from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { api } from "@/lib/api"
+import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
 import type { KnowledgeDoc } from "@/types"
 const columns: ColumnsType<KnowledgeDoc> = [
@@ -29,7 +30,7 @@ export default function Knowledge() {
     if (!scenicAreaId) return
     api.get<{ docs: KnowledgeDoc[] }>("/admin/knowledge").then((data) => {
       setDocs(data.docs || [])
-    }).catch(() => {})
+    }).catch((err) => handleApiError(err, "加载知识库列表失败"))
   }
 
   useEffect(() => { loadDocs() }, [scenicAreaId])

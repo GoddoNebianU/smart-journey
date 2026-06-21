@@ -13,9 +13,10 @@ describe("useChatStore", () => {
     useChatStore.getState().addMessage({ type: "user", content: "hello" })
     const msgs = useChatStore.getState().messages
     expect(msgs).toHaveLength(1)
-    expect(msgs[0].content).toBe("hello")
-    expect(msgs[0].type).toBe("user")
-    expect(msgs[0].id).toBeDefined()
+    const [first] = msgs
+    expect(first?.content).toBe("hello")
+    expect(first?.type).toBe("user")
+    expect(first?.id).toBeDefined()
   })
 
   it("setIsLoading updates isLoading", () => {

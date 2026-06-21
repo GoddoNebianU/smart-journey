@@ -1,25 +1,29 @@
 import { render, screen, fireEvent } from "@testing-library/react"
 import { VoiceRecorder } from "./VoiceRecorder"
 import "@testing-library/jest-dom"
-import { vi } from "vitest"
+import { vi, type MockInstance } from "vitest"
+
+type MockedMediaRecorder = Partial<MediaRecorder> &
+  Pick<MediaRecorder, "start" | "stop">
+type OnRecorded = (audioData: ArrayBuffer) => void
+type MockFn<T extends (...args: never[]) => unknown> = ReturnType<typeof vi.fn<T>>
 
 describe("VoiceRecorder", () => {
-  let mockGetUserMedia: jest.Mock
-  let mockMediaRecorder: jest.Mocked<MediaRecorder>
-  let mockOnRecorded: jest.Mock
+  let mockGetUserMedia: MockFn<(constraints: MediaStreamConstraints) => Promise<MediaStream>>
+  let mockMediaRecorder: MockedMediaRecorder
+  let mockOnRecorded: MockFn<OnRecorded>
+  let mediaRecorderCtorMock: MockInstance
 
   beforeEach(() => {
-    // Mock MediaRecorder
     mockMediaRecorder = {
       start: vi.fn(),
       stop: vi.fn(),
       ondataavailable: vi.fn(),
       onstop: vi.fn(),
       state: "inactive",
-    } as unknown as jest.Mocked<MediaRecorder>
+    }
 
-    // Mock navigator.mediaDevices.getUserMedia
-    mockGetUserMedia = vi.fn()
+    mockGetUserMedia = vi.fn<(constraints: MediaStreamConstraints) => Promise<MediaStream>>()
     Object.defineProperty(navigator, "mediaDevices", {
       value: {
         getUserMedia: mockGetUserMedia,
@@ -27,11 +31,12 @@ describe("VoiceRecorder", () => {
       writable: true,
     })
 
-    // Mock global MediaRecorder
-    global.MediaRecorder = vi.fn().mockImplementation(() => mockMediaRecorder)
+    mediaRecorderCtorMock = vi
+      .fn<() => MockedMediaRecorder>()
+      .mockImplementation(() => mockMediaRecorder)
+    globalThis.MediaRecorder = mediaRecorderCtorMock as unknown as typeof MediaRecorder
 
-    // Mock onRecorded callback
-    mockOnRecorded = vi.fn()
+    mockOnRecorded = vi.fn<OnRecorded>()
   })
 
   it("renders record button", () => {
