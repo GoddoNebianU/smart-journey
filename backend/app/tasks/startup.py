@@ -26,7 +26,7 @@ async def startup():
         replace_existing=True,
     )
     if not scheduler.running:
-        await scheduler.start()
+        scheduler.start()
         logger.info("Scheduler started (daily aggregation @ 00:05)")
 
     logger.info("Startup complete")

@@ -16,7 +16,7 @@ class TestStartup:
         """init_db、build_index、scheduler 均成功 → 三者各调用一次。"""
         mock_scheduler = MagicMock()
         mock_scheduler.running = False
-        mock_scheduler.start = AsyncMock()
+        mock_scheduler.start = MagicMock()
 
         with patch("app.tasks.startup.init_db", new_callable=AsyncMock) as mock_init_db, \
              patch("app.services.rag_service.build_index", new_callable=AsyncMock) as mock_build, \
@@ -26,7 +26,7 @@ class TestStartup:
             mock_init_db.assert_awaited_once()
             mock_build.assert_awaited_once()
             mock_scheduler.add_job.assert_called_once()
-            mock_scheduler.start.assert_awaited_once()
+            mock_scheduler.start.assert_called_once()
             # 验证注册的是 cron 任务，hour=0 minute=5
             kwargs = mock_scheduler.add_job.call_args.kwargs
             assert kwargs.get("hour") == 0
@@ -39,7 +39,7 @@ class TestStartup:
         """scheduler.running=True 时跳过 start（幂等，防重复启动）。"""
         mock_scheduler = MagicMock()
         mock_scheduler.running = True
-        mock_scheduler.start = AsyncMock()
+        mock_scheduler.start = MagicMock()
 
         with patch("app.tasks.startup.init_db", new_callable=AsyncMock), \
              patch("app.services.rag_service.build_index", new_callable=AsyncMock), \
@@ -47,14 +47,14 @@ class TestStartup:
             await startup_module.startup()
 
             mock_scheduler.add_job.assert_called_once()
-            mock_scheduler.start.assert_not_awaited()
+            mock_scheduler.start.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_startup_index_failure_graceful(self):
         """build_index 抛异常时，startup 仍接线 scheduler（优雅降级）。"""
         mock_scheduler = MagicMock()
         mock_scheduler.running = False
-        mock_scheduler.start = AsyncMock()
+        mock_scheduler.start = MagicMock()
 
         with patch("app.tasks.startup.init_db", new_callable=AsyncMock), \
              patch(
@@ -66,14 +66,14 @@ class TestStartup:
             await startup_module.startup()
             # scheduler 仍应被接线
             mock_scheduler.add_job.assert_called_once()
-            mock_scheduler.start.assert_awaited_once()
+            mock_scheduler.start.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_startup_db_failure_propagates(self):
         """init_db 抛异常时，build_index 与 scheduler 均不应被调用。"""
         mock_scheduler = MagicMock()
         mock_scheduler.running = False
-        mock_scheduler.start = AsyncMock()
+        mock_scheduler.start = MagicMock()
 
         with patch(
             "app.tasks.startup.init_db",
@@ -85,7 +85,7 @@ class TestStartup:
                 await startup_module.startup()
             mock_build.assert_not_called()
             mock_scheduler.add_job.assert_not_called()
-            mock_scheduler.start.assert_not_awaited()
+            mock_scheduler.start.assert_not_called()
 
 
 class TestShutdown:
@@ -116,7 +116,7 @@ class TestStartupIdempotent:
         """多次调用 startup 都应完整执行（add_job 用 replace_existing 保证幂等）。"""
         mock_scheduler = MagicMock()
         mock_scheduler.running = False
-        mock_scheduler.start = AsyncMock()
+        mock_scheduler.start = MagicMock()
 
         with patch("app.tasks.startup.init_db", new_callable=AsyncMock) as mock_init_db, \
              patch("app.services.rag_service.build_index", new_callable=AsyncMock) as mock_build, \
