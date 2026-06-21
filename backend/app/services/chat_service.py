@@ -6,6 +6,7 @@ import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+from anyio.to_thread import run_sync
 from loguru import logger
 
 from sqlalchemy import select, update
@@ -25,6 +26,10 @@ from app.services import rag_service, sentiment_service
 from app.services.voice_service import asr
 
 _AUDIO_DIR = Path(__file__).resolve().parent.parent / "audio_files"
+
+
+def _write_audio_sync(file_path: Path, audio_bytes: bytes) -> None:
+    file_path.write_bytes(audio_bytes)
 
 
 async def create_session(db: AsyncSession, scenic_area_id: str) -> Session:
@@ -150,7 +155,7 @@ async def handle_text_input(
 
             _AUDIO_DIR.mkdir(parents=True, exist_ok=True)
             file_path = _AUDIO_DIR / filename
-            file_path.write_bytes(audio_bytes)
+            await run_sync(_write_audio_sync, file_path, audio_bytes)
 
             audio_url = f"/api/audio/{filename}"
             logger.info(f"TTS 合成成功: 音频大小={len(audio_bytes)} 字节, file={filename}")

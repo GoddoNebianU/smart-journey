@@ -1,6 +1,7 @@
 import os
 import uuid
 
+from anyio.to_thread import run_sync
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +16,15 @@ router = APIRouter(prefix="/api/admin", tags=["knowledge"], dependencies=[Depend
 
 ALLOWED_EXTENSIONS = {".docx", ".pdf", ".txt", ".md"}
 MAX_FILE_SIZE = 50 * 1024 * 1024
+
+
+def _write_file_sync(file_path: str, content: bytes) -> None:
+    with open(file_path, "wb") as f:
+        f.write(content)
+
+
+def _remove_file_sync(file_path: str) -> None:
+    os.remove(file_path)
 
 
 @router.get("/knowledge", response_model=KnowledgeListResponse)
@@ -69,8 +79,7 @@ async def upload_knowledge(
     os.makedirs(upload_dir, exist_ok=True)
     file_path = os.path.join(upload_dir, f"{doc_id}{ext}")
 
-    with open(file_path, "wb") as f:
-        f.write(content)
+    await run_sync(_write_file_sync, file_path, content)
 
     doc = KnowledgeDoc(
         id=doc_id,
@@ -115,6 +124,6 @@ async def delete_knowledge(
     await db.commit()
 
     if file_path and os.path.exists(file_path):
-        os.remove(file_path)
+        await run_sync(_remove_file_sync, file_path)
 
     return {"status": "ok"}

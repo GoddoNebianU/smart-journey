@@ -150,13 +150,12 @@ async def query(
     _answer_cache.set(question, full_text, relevance=top_score)
 
 
-async def _stream_llm_general(question: str, history: list[dict] | None = None, area_name: str = "景区", assistant_name: str = "导览助手") -> AsyncIterator[str]:
-    messages = [{"role": "system", "content": build_general_prompt(area_name, assistant_name)}]
-    if history:
-        for msg in history:
-            messages.append(msg)
-    messages.append({"role": "user", "content": question})
+async def _stream_chat(messages: list[dict], temperature: float = 0.3) -> AsyncIterator[str]:
+    """LLM 流式对话公共实现：构造 httpx 请求并解析 SSE。
 
+    两个入口（_stream_llm / _stream_llm_general）只负责构造 messages 数组
+    与选择温度，本方法承担唯一的网络与流式解析逻辑。
+    """
     url = f"{settings.siliconflow_base_url}/chat/completions"
     headers = {
         "Authorization": f"Bearer {settings.siliconflow_api_key}",
@@ -165,9 +164,11 @@ async def _stream_llm_general(question: str, history: list[dict] | None = None, 
     payload = {
         "model": settings.llm_model,
         "messages": messages,
-        "temperature": 0.5,
+        "temperature": temperature,
         "stream": True,
     }
+
+    import json
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         async with client.stream("POST", url, headers=headers, json=payload) as response:
@@ -178,7 +179,6 @@ async def _stream_llm_general(question: str, history: list[dict] | None = None, 
                 data_str = line[6:]
                 if data_str.strip() == "[DONE]":
                     break
-                import json
                 try:
                     chunk = json.loads(data_str)
                     delta = chunk.get("choices", [{}])[0].get("delta", {})
@@ -187,39 +187,24 @@ async def _stream_llm_general(question: str, history: list[dict] | None = None, 
                         yield content
                 except json.JSONDecodeError:
                     continue
+
+
+async def _stream_llm_general(question: str, history: list[dict] | None = None, area_name: str = "景区", assistant_name: str = "导览助手") -> AsyncIterator[str]:
+    messages = [{"role": "system", "content": build_general_prompt(area_name, assistant_name)}]
+    if history:
+        for msg in history:
+            messages.append(msg)
+    messages.append({"role": "user", "content": question})
+
+    async for token in _stream_chat(messages, temperature=0.5):
+        yield token
 
 
 async def _stream_llm(user_prompt: str) -> AsyncIterator[str]:
-    url = f"{settings.siliconflow_base_url}/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {settings.siliconflow_api_key}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "model": settings.llm_model,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-        "temperature": settings.llm_temperature,
-        "stream": True,
-    }
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        async with client.stream("POST", url, headers=headers, json=payload) as response:
-            response.raise_for_status()
-            async for line in response.aiter_lines():
-                if not line.startswith("data: "):
-                    continue
-                data_str = line[6:]
-                if data_str.strip() == "[DONE]":
-                    break
-                import json
-                try:
-                    chunk = json.loads(data_str)
-                    delta = chunk.get("choices", [{}])[0].get("delta", {})
-                    content = delta.get("content", "")
-                    if content:
-                        yield content
-                except json.JSONDecodeError:
-                    continue
+    async for token in _stream_chat(messages, temperature=settings.llm_temperature):
+        yield token

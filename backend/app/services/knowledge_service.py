@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import uuid
 
+from anyio.to_thread import run_sync
 from loguru import logger
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,6 +51,15 @@ def _get_file_type(filename: str) -> str:
     return ext if ext in ("txt", "docx", "pdf") else "txt"
 
 
+def _write_file_sync(file_path: str, file_data: bytes) -> None:
+    with open(file_path, "wb") as f:
+        f.write(file_data)
+
+
+def _remove_file_sync(file_path: str) -> None:
+    os.remove(file_path)
+
+
 async def upload(
     db: AsyncSession,
     scenic_area_id: str,
@@ -62,8 +72,7 @@ async def upload(
     upload_dir = os.path.join(settings.data_dir, "uploads", scenic_area_id)
     os.makedirs(upload_dir, exist_ok=True)
     file_path = os.path.join(upload_dir, f"{doc_id}_{filename}")
-    with open(file_path, "wb") as f:
-        f.write(file_data)
+    await run_sync(_write_file_sync, file_path, file_data)
 
     logger.info(f"文档上传: filename={filename}, size={len(file_data)}, scenic_area_id={scenic_area_id}")
 
@@ -82,7 +91,7 @@ async def upload(
     await db.refresh(doc)
 
     try:
-        text = _extract_text(file_path, file_type)
+        text = await run_sync(_extract_text, file_path, file_type)
         chunks_data = chunk_text(text, doc_id, filename)
 
         if not chunks_data:
@@ -135,7 +144,7 @@ async def delete_doc(db: AsyncSession, doc_id: str) -> bool:
         return False
 
     if doc.file_path and os.path.exists(doc.file_path):
-        os.remove(doc.file_path)
+        await run_sync(_remove_file_sync, doc.file_path)
 
     await db.execute(delete(DocChunk).where(DocChunk.doc_id == doc_id))
     await db.delete(doc)

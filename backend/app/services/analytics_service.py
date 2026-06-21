@@ -5,13 +5,16 @@ import logging
 from datetime import date, timedelta
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.models import DailyStat
+from app.models import DailyStat, Session
 from app.schemas.report import (
     DashboardResponse,
+    DashboardToday,
+    KeywordItem,
+    KeywordsResponse,
     SentimentResponse,
     SentimentTrendItem,
     TrendItem,
@@ -19,60 +22,98 @@ from app.schemas.report import (
 
 logger = logging.getLogger(__name__)
 
+TREND_WINDOW_DAYS = 30
+
+
+def compute_satisfaction(positive: int, negative: int) -> float:
+    """满意率 = 正向反馈占比（0-1），无反馈时返回 0.0。"""
+    total = positive + negative
+    if total <= 0:
+        return 0.0
+    return round(positive / total, 2)
+
+
+def _parse_keywords(raw: str | None) -> list[KeywordItem]:
+    if not raw:
+        return []
+    return [KeywordItem(**kw) for kw in json.loads(raw)]
+
+
+async def get_today_sessions(db: AsyncSession, scenic_area_id: str) -> int:
+    today = date.today()
+    stmt = select(func.count()).select_from(Session).where(
+        Session.scenic_area_id == scenic_area_id,
+        func.date(Session.started_at) == today,
+    )
+    result = await db.execute(stmt)
+    return result.scalar() or 0
+
+
+async def get_online_visitors(db: AsyncSession, scenic_area_id: str) -> int:
+    stmt = select(func.count()).select_from(Session).where(
+        Session.scenic_area_id == scenic_area_id,
+        Session.ended_at.is_(None),
+    )
+    result = await db.execute(stmt)
+    return result.scalar() or 0
+
+
+async def _recent_stats(
+    db: AsyncSession, scenic_area_id: str, days: int = TREND_WINDOW_DAYS
+) -> list[DailyStat]:
+    end_date = date.today()
+    start_date = end_date - timedelta(days=days - 1)
+    stmt = (
+        select(DailyStat)
+        .where(
+            DailyStat.scenic_area_id == scenic_area_id,
+            DailyStat.date >= start_date,
+            DailyStat.date <= end_date,
+        )
+        .order_by(DailyStat.date.asc())
+    )
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
 
 async def get_dashboard(db: AsyncSession, scenic_area_id: str) -> DashboardResponse:
     today = date.today()
 
-    stmt = select(DailyStat).where(
+    today_sessions = await get_today_sessions(db, scenic_area_id)
+    online_visitors = await get_online_visitors(db, scenic_area_id)
+
+    stat_stmt = select(DailyStat).where(
         DailyStat.scenic_area_id == scenic_area_id,
         DailyStat.date == today,
     )
-    result = await db.execute(stmt)
-    today_stat = result.scalar_one_or_none()
+    stat_result = await db.execute(stat_stmt)
+    today_stat = stat_result.scalar_one_or_none()
 
-    if today_stat is None:
-        today_data = {
-            "sessions": 0,
-            "online_visitors": 0,
-            "satisfaction": 0.0,
-        }
-    else:
-        total = today_stat.positive_count + today_stat.negative_count
-        satisfaction = (
-            today_stat.positive_count / total * 100 if total > 0 else 0.0
-        )
-        today_data = {
-            "sessions": today_stat.total_sessions,
-            "online_visitors": 0,
-            "satisfaction": round(satisfaction, 1),
-        }
+    satisfaction = 0.0
+    top_keywords: list[KeywordItem] = []
+    if today_stat is not None:
+        satisfaction = compute_satisfaction(today_stat.positive_count, today_stat.negative_count)
+        top_keywords = _parse_keywords(today_stat.top_keywords)
 
-    start = today - timedelta(days=6)
-    trend_stmt = (
-        select(DailyStat)
-        .where(
-            DailyStat.scenic_area_id == scenic_area_id,
-            DailyStat.date >= start,
-            DailyStat.date <= today,
+    trend_stats = await _recent_stats(db, scenic_area_id, TREND_WINDOW_DAYS)
+    trend_items = [
+        TrendItem(
+            date=s.date.isoformat(),
+            sessions=s.total_sessions,
+            satisfaction=compute_satisfaction(s.positive_count, s.negative_count),
         )
-        .order_by(DailyStat.date.asc())
+        for s in trend_stats
+    ]
+
+    return DashboardResponse(
+        today=DashboardToday(
+            sessions=today_sessions,
+            online_visitors=online_visitors,
+            satisfaction=satisfaction,
+            top_keywords=top_keywords,
+        ),
+        trend=trend_items,
     )
-    trend_result = await db.execute(trend_stmt)
-    stats = trend_result.scalars().all()
-
-    trend_map = {s.date: s for s in stats}
-    trend: list[TrendItem] = []
-    for i in range(7):
-        d = start + timedelta(days=i)
-        s = trend_map.get(d)
-        if s:
-            total = s.positive_count + s.negative_count
-            sat = s.positive_count / total * 100 if total > 0 else 0.0
-            trend.append(TrendItem(date=d.isoformat(), satisfaction=round(sat, 1), sessions=s.total_sessions))
-        else:
-            trend.append(TrendItem(date=d.isoformat(), satisfaction=0.0, sessions=0))
-
-    return DashboardResponse(today=today_data, trend=trend)
 
 
 async def get_sentiment_trend(
@@ -90,19 +131,44 @@ async def get_sentiment_trend(
     result = await db.execute(stmt)
     stats = result.scalars().all()
 
-    items = []
-    for s in stats:
-        neutral = s.total_messages - s.positive_count - s.negative_count
-        items.append(
-            SentimentTrendItem(
-                date=s.date.isoformat(),
-                positive=s.positive_count,
-                neutral=max(neutral, 0),
-                negative=s.negative_count,
-            )
+    items = [
+        SentimentTrendItem(
+            date=s.date.isoformat(),
+            positive=s.positive_count,
+            neutral=max(s.total_messages - s.positive_count - s.negative_count, 0),
+            negative=s.negative_count,
         )
+        for s in stats
+    ]
 
     return SentimentResponse(trend=items)
+
+
+async def get_sentiment_trend_default(
+    db: AsyncSession, scenic_area_id: str
+) -> SentimentResponse:
+    """默认窗口：今日往前 30 天。"""
+    end_date = date.today()
+    start_date = end_date - timedelta(days=TREND_WINDOW_DAYS - 1)
+    return await get_sentiment_trend(
+        db, scenic_area_id, start_date.isoformat(), end_date.isoformat()
+    )
+
+
+async def get_keywords_report(
+    db: AsyncSession, scenic_area_id: str
+) -> KeywordsResponse:
+    stats = await _recent_stats(db, scenic_area_id, TREND_WINDOW_DAYS)
+
+    word_counts: dict[str, int] = {}
+    for s in stats:
+        for kw in _parse_keywords(s.top_keywords):
+            word_counts[kw.word] = word_counts.get(kw.word, 0) + kw.count
+
+    sorted_keywords = sorted(word_counts.items(), key=lambda x: x[1], reverse=True)[:50]
+    return KeywordsResponse(
+        keywords=[KeywordItem(word=w, count=c) for w, c in sorted_keywords]
+    )
 
 
 async def generate_report(

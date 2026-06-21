@@ -70,17 +70,20 @@ async def health():
 
 @app.get("/api/scenic-areas")
 async def list_scenic_areas(db: AsyncSession = Depends(get_db)):
-    areas = await db.execute(select(ScenicArea).order_by(ScenicArea.id))
-    area_list = []
-    for area in areas.scalars().all():
-        count_result = await db.execute(
-            select(func.count()).select_from(Attraction).where(Attraction.scenic_area_id == area.id)
-        )
-        attraction_count = count_result.scalar() or 0
-        area_list.append({
+    stmt = (
+        select(ScenicArea, func.count(Attraction.id).label("attraction_count"))
+        .outerjoin(Attraction, Attraction.scenic_area_id == ScenicArea.id)
+        .group_by(ScenicArea.id)
+        .order_by(ScenicArea.id)
+    )
+    result = await db.execute(stmt)
+    area_list = [
+        {
             "id": area.id,
             "name": area.name,
             "description": area.description,
-            "attraction_count": attraction_count,
-        })
+            "attraction_count": count,
+        }
+        for area, count in result.all()
+    ]
     return {"areas": area_list}

@@ -88,9 +88,12 @@ async def recommend(
 
 
 async def get_route_detail(
-    db: AsyncSession, route_id: str
+    db: AsyncSession, route_id: str, scenic_area_id: str | None = None
 ) -> RouteItem | None:
-    stmt = select(Route).where(Route.id == route_id)
+    conditions = [Route.id == route_id, Route.is_active == True]
+    if scenic_area_id is not None:
+        conditions.append(Route.scenic_area_id == scenic_area_id)
+    stmt = select(Route).where(*conditions)
     result = await db.execute(stmt)
     route = result.scalar_one_or_none()
     if route is None:
