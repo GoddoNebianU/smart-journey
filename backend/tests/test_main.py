@@ -139,19 +139,19 @@ class TestServeAudio:
 class TestCors:
     @pytest.mark.asyncio
     async def test_cors_preflight(self):
-        """OPTIONS 预检请求应返回 CORS 头（allow_credentials=True 时回显 Origin）。"""
+        """OPTIONS 预检请求应返回 CORS 头（允许的 origin 被回显）。"""
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
             resp = await client.options(
                 "/health",
                 headers={
-                    "Origin": "http://example.com",
+                    "Origin": "http://localhost:5173",
                     "Access-Control-Request-Method": "GET",
                     "Access-Control-Request-Headers": "Content-Type",
                 },
             )
             assert resp.status_code == 200
-            assert resp.headers["access-control-allow-origin"] == "http://example.com"
+            assert resp.headers["access-control-allow-origin"] == "http://localhost:5173"
             assert "GET" in resp.headers["access-control-allow-methods"]
             assert resp.headers["access-control-allow-credentials"] == "true"
 
@@ -162,10 +162,22 @@ class TestCors:
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
             resp = await client.get(
                 "/health",
-                headers={"Origin": "http://example.com"},
+                headers={"Origin": "http://localhost:5173"},
             )
             assert resp.status_code == 200
-            assert resp.headers["access-control-allow-origin"] == "http://example.com"
+            assert resp.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+    @pytest.mark.asyncio
+    async def test_cors_disallowed_origin_no_header(self):
+        """不在允许列表中的 origin 不应回显 CORS 头。"""
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.get(
+                "/health",
+                headers={"Origin": "http://evil.example.com"},
+            )
+            assert resp.status_code == 200
+            assert "access-control-allow-origin" not in resp.headers
 
     @pytest.mark.asyncio
     async def test_cors_no_origin_no_header(self):

@@ -39,12 +39,18 @@ async def list_attractions(
 
     if search:
         stmt = stmt.where(Attraction.name.contains(search))
-    if tag:
-        stmt = stmt.where(Attraction.tags.contains(tag))
 
     stmt = stmt.order_by(Attraction.sort_order, Attraction.id)
     result = await db.execute(stmt)
     attractions = result.scalars().all()
+
+    # tags 存储为 JSON 字符串，SQL LIKE 会误匹配子串（如 "山" 命中 "山庄"）。
+    # 改为在 Python 层做精确 tag 匹配，景区级数据量小，安全可靠。
+    if tag:
+        attractions = [
+            a for a in attractions
+            if a.tags and tag in json.loads(a.tags)
+        ]
 
     items = []
     for a in attractions:

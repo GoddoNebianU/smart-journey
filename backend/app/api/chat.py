@@ -65,8 +65,9 @@ async def ws_chat(
                     async for out_msg in chat_service.handle_text_input(session_id, content, scenic_area_id):
                         if not await _safe_send(ws, out_msg):
                             return
-                except Exception as e:
-                    await _safe_send(ws, {"type": "error", "code": "CHAT_ERROR", "message": str(e)})
+                except Exception:
+                    logger.exception(f"文本处理异常: session_id={session_id}, scenic_area_id={scenic_area_id}")
+                    await _safe_send(ws, {"type": "error", "code": "CHAT_ERROR", "message": "服务暂时不可用，请稍后重试"})
 
             elif msg_type == "audio":
                 import base64
@@ -79,8 +80,9 @@ async def ws_chat(
                     async for out_msg in chat_service.handle_audio_input(session_id, audio_bytes, scenic_area_id):
                         if not await _safe_send(ws, out_msg):
                             return
-                except Exception as e:
-                    await _safe_send(ws, {"type": "error", "code": "AUDIO_ERROR", "message": str(e)})
+                except Exception:
+                    logger.exception(f"音频处理异常: session_id={session_id}, scenic_area_id={scenic_area_id}")
+                    await _safe_send(ws, {"type": "error", "code": "AUDIO_ERROR", "message": "服务暂时不可用，请稍后重试"})
 
             else:
                 await _safe_send(ws, {"type": "error", "code": "UNKNOWN_TYPE", "message": f"未知消息类型: {msg_type}"})

@@ -152,10 +152,22 @@ class TestAdminAuth:
 class TestAdminEndpoints:
     @pytest.mark.asyncio
     async def test_admin_without_auth_returns_401(self, seeded_area):
-        transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            resp = await client.get("/api/admin/attractions", params={"scenic_area_id": "lingshan"})
-            assert resp.status_code == 401
+        with patch("app.api.admin_auth.settings") as mock:
+            mock.admin_api_key = "test-key"
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                resp = await client.get("/api/admin/attractions", params={"scenic_area_id": "lingshan"})
+                assert resp.status_code == 401
+
+    @pytest.mark.asyncio
+    async def test_admin_without_configured_key_returns_500(self, seeded_area):
+        """admin_api_key 未配置时，管理端接口应返回 500 而非裸奔。"""
+        with patch("app.api.admin_auth.settings") as mock:
+            mock.admin_api_key = ""
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                resp = await client.get("/api/admin/attractions", params={"scenic_area_id": "lingshan"})
+                assert resp.status_code == 500
 
     @pytest.mark.asyncio
     async def test_admin_list_attractions(self, seeded_area):
@@ -172,6 +184,52 @@ class TestAdminEndpoints:
                 data = resp.json()
                 assert "attractions" in data
                 assert len(data["attractions"]) == 2
+
+    @pytest.mark.asyncio
+    async def test_admin_filter_attractions_by_tag_exact_match(self, seeded_area):
+        """tag 过滤应做精确匹配：搜 "宗教" 命中标签含 "宗教" 的景点。"""
+        with patch("app.api.admin_auth.settings") as mock:
+            mock.admin_api_key = "test-key"
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                resp = await client.get(
+                    "/api/admin/attractions",
+                    params={"scenic_area_id": "lingshan", "tag": "宗教"},
+                    headers={"Authorization": "Bearer test-key"},
+                )
+                assert resp.status_code == 200
+                data = resp.json()
+                ids = [a["id"] for a in data["attractions"]]
+                assert ids == ["att-1"]
+
+    @pytest.mark.asyncio
+    async def test_admin_filter_attractions_by_tag_no_substring_match(self, seeded_area):
+        """tag 过滤不应做子串匹配：搜 "史" 不能命中标签 "历史" 之类的子串。
+
+        seeded_area 中 att-1 标签为 ["宗教", "文化"]，无任何标签含 "史" 子串，
+        应返回空列表。同时构造一个标签含 "文化" 的查询验证正向命中。
+        """
+        with patch("app.api.admin_auth.settings") as mock:
+            mock.admin_api_key = "test-key"
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                # 子串 "化" 不应单独命中 "文化"
+                resp = await client.get(
+                    "/api/admin/attractions",
+                    params={"scenic_area_id": "lingshan", "tag": "化"},
+                    headers={"Authorization": "Bearer test-key"},
+                )
+                assert resp.status_code == 200
+                assert resp.json()["attractions"] == []
+
+                # 精确 "文化" 应命中 att-1
+                resp = await client.get(
+                    "/api/admin/attractions",
+                    params={"scenic_area_id": "lingshan", "tag": "文化"},
+                    headers={"Authorization": "Bearer test-key"},
+                )
+                ids = [a["id"] for a in resp.json()["attractions"]]
+                assert ids == ["att-1"]
 
     @pytest.mark.asyncio
     async def test_admin_create_attraction(self, seeded_area):

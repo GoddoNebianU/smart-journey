@@ -5,7 +5,9 @@ class Settings(BaseSettings):
     siliconflow_api_key: str = ""
     siliconflow_base_url: str = "https://api.siliconflow.cn/v1"
 
-    admin_api_key: str = "admin-secret"
+    admin_api_key: str = ""
+
+    cors_origins: str = "http://localhost:5173"
 
     musetalk_device: str = "cpu"
 
