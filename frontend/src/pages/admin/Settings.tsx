@@ -5,7 +5,7 @@ import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
 import type { AvatarConfig } from "@/types"
 
-const VOICES = ["Cherry", "Ethan"]
+const VOICES = ["Maia", "Ethan", "Katerina", "Neil"]
 
 export default function Settings() {
   const [config, setConfig] = useState<AvatarConfig | null>(null)
@@ -19,7 +19,7 @@ export default function Settings() {
       if (data) {
         form.setFieldsValue({
           name: data.name || "",
-          voice_id: data.voice_id || "Cherry",
+          voice_id: data.voice_id || "Maia",
           voice_speed: data.voice_speed || 1.0,
         })
       }

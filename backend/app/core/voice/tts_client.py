@@ -17,7 +17,7 @@ class TTSClientProtocol(Protocol):
     async def synthesize(
         self,
         text: str,
-        voice: str = "Cherry",
+        voice: str = "Maia",
         speed: float = 1.0,
     ) -> AsyncIterator[bytes]: ...
 
@@ -36,7 +36,7 @@ class TTSClient:
     async def synthesize(
         self,
         text: str,
-        voice: str = "Cherry",
+        voice: str = "Maia",
         speed: float = 1.0,
     ) -> AsyncIterator[bytes]:
         url = f"{self._base_url}/services/aigc/multimodal-generation/generation"
@@ -91,7 +91,7 @@ class MockTTSClient:
     async def synthesize(
         self,
         text: str,
-        voice: str = "Cherry",
+        voice: str = "Maia",
         speed: float = 1.0,
         stream: bool = True,
     ) -> AsyncIterator[bytes]:

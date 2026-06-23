@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '06:00-17:30（淡季至16:30）',
     },
-    'avatar': {'name': '小松', 'voice_id': 'Cherry', 'voice_speed': 1.0},
+    'avatar': {'name': '小松', 'voice_id': 'Maia', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'HS-001', 'name': '迎客松', 'position': '玉屏楼东侧', 'parameters': '树龄逾千年', 'function': '标志景观', 'culture': '黄山标志性景观，枝叶侧伸如展臂迎客', 'description': '迎客松挺立于玉屏峰前青狮石旁，树龄逾千年，枝叶侧伸如展臂迎客，是黄山最著名的标志性景观。', 'highlights': '千年古松、黄山标志', 'show_info': '全天可观赏', 'remarks': '玉屏索道可达附近', 'tags': json.dumps(["奇松", "地标"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'HS-002', 'name': '光明顶', 'position': '黄山中部', 'parameters': '海拔1860米', 'function': '观景平台', 'culture': '黄山第二高峰，观日出云海最佳位置', 'description': '光明顶是黄山第二高峰，顶部平坦开阔，视野极佳，是观赏日出、日落和云海的最佳位置之一。', 'highlights': '日出云海、360度观景', 'show_info': '全天开放', 'remarks': '建议日出前1小时到达', 'tags': json.dumps(["观景", "日出", "云海"], ensure_ascii=False), 'sort_order': 2},
