@@ -93,20 +93,17 @@ describe("Chat page", () => {
     expect(sendTextMock).toHaveBeenCalledWith("推荐路线")
   })
 
-  it("hides MessageList and shows immersion placeholder area when showHuman is true", async () => {
+  it("keeps MessageList mounted but hidden when showHuman is true", async () => {
     useChatStore.setState({ showHuman: true, messages: [], isLoading: false })
     await renderChat()
-    // MessageList 不渲染 → 欢迎语不存在
     expect(
-      screen.queryByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
-    ).toBeNull()
-    // DigitalHuman 仍然渲染（仅透明度变化）
+      screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
+    ).toBeInTheDocument()
     expect(screen.getByAltText("数字人")).toBeInTheDocument()
-    // 输入栏始终渲染
     expect(screen.getByPlaceholderText("输入您的问题...")).toBeInTheDocument()
   })
 
-  it("toggles MessageList visibility when showHuman changes between renders", async () => {
+  it("keeps MessageList mounted across showHuman toggles (audio continuity)", async () => {
     const { rerender } = await renderChat()
     expect(
       screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
@@ -120,7 +117,7 @@ describe("Chat page", () => {
       </MemoryRouter>
     )
     expect(
-      screen.queryByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
-    ).toBeNull()
+      screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
+    ).toBeInTheDocument()
   })
 })

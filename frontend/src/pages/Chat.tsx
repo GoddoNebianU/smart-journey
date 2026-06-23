@@ -47,7 +47,9 @@ function ChatInner({ scenicAreaId, messages, isLoading }: {
     <div className="flex flex-1 h-screen relative overflow-hidden p-6">
       <DigitalHuman visible={showHuman} />
       <div className="flex-1 flex flex-col relative z-10">
-        {showHuman ? <div className="flex-1" /> : <MessageList messages={messages} isLoading={isLoading} />}
+        <div className={`flex-1 min-h-0 flex flex-col ${showHuman ? "invisible" : ""}`}>
+          <MessageList messages={messages} isLoading={isLoading} />
+        </div>
         <ChatInputBar onSendText={sendText} onSendAudio={sendAudio} />
       </div>
     </div>

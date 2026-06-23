@@ -17,10 +17,10 @@ export function ChatInputBar({ onSendText, onSendAudio }: ChatInputBarProps) {
   }
 
   return (
-    <form onSubmit={handleSend} className="flex gap-2 p-4 border-t items-center">
+    <form onSubmit={handleSend} className="flex gap-2 p-4 items-center">
       <input
         name="message"
-        className="flex-1 rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        className="flex-1 rounded-md border border-input bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         placeholder="输入您的问题..."
         autoComplete="off"
       />

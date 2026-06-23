@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +12,12 @@ from app.schemas.route import AttractionBrief, RouteItem
 def _parse_tags(tags_str: str | None) -> list[str]:
     if not tags_str:
         return []
+    try:
+        parsed = json.loads(tags_str)
+        if isinstance(parsed, list):
+            return [str(t) for t in parsed]
+    except (json.JSONDecodeError, TypeError):
+        pass
     return [t.strip() for t in tags_str.split(",") if t.strip()]
 
 
