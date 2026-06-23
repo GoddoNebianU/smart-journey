@@ -22,7 +22,7 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
     <div className="flex-1 overflow-y-auto space-y-4 p-4">
       {messages.length === 0 && (
         <div className="text-center text-muted-foreground py-20">
-          <p className="text-lg">你好！我是{areaName}的AI导览助手，请问有什么可以帮您的？</p>
+          <p className="text-lg">欢迎来到{areaName}！请问有什么可以帮您的？</p>
         </div>
       )}
       {messages.map((msg, idx) => (

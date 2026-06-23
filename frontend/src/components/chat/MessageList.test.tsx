@@ -18,7 +18,7 @@ describe("MessageList", () => {
   it("renders welcome empty state with current scenic area name when no messages", () => {
     render(<MessageList messages={[]} isLoading={false} />)
     expect(
-      screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
+      screen.getByText("欢迎来到灵山胜境！请问有什么可以帮您的？")
     ).toBeInTheDocument()
   })
 
@@ -26,7 +26,7 @@ describe("MessageList", () => {
     useScenicAreaStore.setState({ scenicAreaId: "unknown", scenicAreas: [] })
     render(<MessageList messages={[]} isLoading={false} />)
     expect(
-      screen.getByText("你好！我是景区的AI导览助手，请问有什么可以帮您的？")
+      screen.getByText("欢迎来到景区！请问有什么可以帮您的？")
     ).toBeInTheDocument()
   })
 

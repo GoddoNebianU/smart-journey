@@ -54,7 +54,7 @@ describe("Chat page", () => {
   it("renders welcome empty state with area name when no messages", async () => {
     await renderChat()
     expect(
-      screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
+      screen.getByText("欢迎来到灵山胜境！请问有什么可以帮您的？")
     ).toBeInTheDocument()
   })
 
@@ -97,7 +97,7 @@ describe("Chat page", () => {
     useChatStore.setState({ showHuman: true, messages: [], isLoading: false })
     await renderChat()
     expect(
-      screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
+      screen.getByText("欢迎来到灵山胜境！请问有什么可以帮您的？")
     ).toBeInTheDocument()
     expect(screen.getByAltText("数字人")).toBeInTheDocument()
     expect(screen.getByPlaceholderText("输入您的问题...")).toBeInTheDocument()
@@ -106,7 +106,7 @@ describe("Chat page", () => {
   it("keeps MessageList mounted across showHuman toggles (audio continuity)", async () => {
     const { rerender } = await renderChat()
     expect(
-      screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
+      screen.getByText("欢迎来到灵山胜境！请问有什么可以帮您的？")
     ).toBeInTheDocument()
 
     useChatStore.setState({ showHuman: true })
@@ -117,7 +117,7 @@ describe("Chat page", () => {
       </MemoryRouter>
     )
     expect(
-      screen.getByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
+      screen.getByText("欢迎来到灵山胜境！请问有什么可以帮您的？")
     ).toBeInTheDocument()
   })
 })
