@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '全天开放',
     },
-    'avatar': {'name': '纳西', 'voice_id': 'Neil', 'voice_speed': 1.0},
+    'avatar': {'name': '纳西', 'voice_id': 'Katerina', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'LJ-001', 'name': '四方街', 'position': '古城中心', 'parameters': '古城核心广场', 'function': '文化体验', 'culture': '茶马古道上重要枢纽', 'description': '四方街是丽江古城的中心广场，曾是茶马古道上的重要贸易集散地，如今是游客集散和文化活动中心。', 'highlights': '古城中心、纳西歌舞', 'show_info': '全天开放', 'remarks': '晚上有篝火打跳', 'tags': json.dumps(["广场", "文化"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'LJ-002', 'name': '木府', 'position': '古城南部', 'parameters': '占地46亩', 'function': '文化游览', 'culture': '纳西族木氏土司府邸，号称南方故宫', 'description': '木府是纳西族木氏土司的府邸，号称南方故宫，建筑宏伟，展示了纳西族的历史文化和权力兴衰。', 'highlights': '南方故宫、纳西土司文化', 'show_info': '08:30-17:30', 'remarks': '需单独购票', 'tags': json.dumps(["古建", "土司"], ensure_ascii=False), 'sort_order': 2},
