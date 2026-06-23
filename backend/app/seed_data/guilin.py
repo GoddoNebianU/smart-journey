@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '08:00-17:30（游船班次不同）',
     },
-    'avatar': {'name': '漓漓', 'voice_id': 'diana', 'voice_speed': 1.0},
+    'avatar': {'name': '漓漓', 'voice_id': 'Cherry', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'GL-001', 'name': '象鼻山', 'position': '桂林市区', 'parameters': '海拔200米', 'function': '标志景观', 'culture': '桂林城徽和标志', 'description': '象鼻山是桂林城徽，因山形酷似一头在江边饮水的大象而得名，是桂林山水的象征。', 'highlights': '桂林城徽、象山水月', 'show_info': '06:30-19:00', 'remarks': '可登顶俯瞰桂林', 'tags': json.dumps(["地标", "奇峰"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'GL-002', 'name': '九马画山', 'position': '漓江中段', 'parameters': '高400余米', 'function': '观赏', 'culture': '天然壁画，据说能看出九匹骏马', 'description': '九马画山高400余米，临江绝壁上天然形成斑驳色彩，形似九匹骏马，民间传说能看出九匹者为状元之才。', 'highlights': '天然壁画、九马传说', 'show_info': '游船上观赏', 'remarks': '需仔细观察', 'tags': json.dumps(["奇峰", "传说"], ensure_ascii=False), 'sort_order': 2},

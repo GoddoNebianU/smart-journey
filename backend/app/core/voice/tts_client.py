@@ -17,7 +17,7 @@ class TTSClientProtocol(Protocol):
     async def synthesize(
         self,
         text: str,
-        voice: str = "alex",
+        voice: str = "Cherry",
         speed: float = 1.0,
     ) -> AsyncIterator[bytes]: ...
 
@@ -26,54 +26,57 @@ class TTSClient:
     def __init__(
         self,
         api_key: str,
-        base_url: str = "https://api.siliconflow.cn/v1",
-        model: str = "FunAudioLLM/CosyVoice2-0.5B",
+        base_url: str = "https://dashscope.aliyuncs.com/api/v1",
+        model: str = "qwen3-tts-flash",
     ) -> None:
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._model = model
 
-    def _resolve_voice(self, voice: str) -> str:
-        if "/" in voice:
-            return voice
-        return f"{self._model}:{voice}"
-
     async def synthesize(
         self,
         text: str,
-        voice: str = "alex",
+        voice: str = "Cherry",
         speed: float = 1.0,
     ) -> AsyncIterator[bytes]:
-        url = f"{self._base_url}/audio/speech"
+        url = f"{self._base_url}/services/aigc/multimodal-generation/generation"
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
         }
         payload = {
             "model": self._model,
-            "input": text,
-            "voice": self._resolve_voice(voice),
-            "response_format": "mp3",
-            "speed": speed,
-            "stream": False,
+            "input": {
+                "text": text,
+                "voice": voice,
+                "language_type": "Chinese",
+            },
         }
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=60.0) as client:
             try:
-                request = client.build_request("POST", url, headers=headers, json=payload)
-                response = await client.send(request, stream=False)
+                response = await client.post(url, headers=headers, json=payload)
             except httpx.RequestError as exc:
                 raise TTSError(f"TTS request failed: {exc}") from exc
 
-            try:
-                if response.status_code != 200:
-                    raise TTSError(
-                        f"TTS API returned {response.status_code}: {response.text}",
-                        status_code=response.status_code,
-                    )
-                yield response.content
-            finally:
-                await response.aclose()
+            if response.status_code != 200:
+                raise TTSError(
+                    f"TTS API returned {response.status_code}: {response.text}",
+                    status_code=response.status_code,
+                )
+
+            data = response.json()
+            audio_url = data.get("output", {}).get("audio", {}).get("url")
+            if not audio_url:
+                raise TTSError(f"TTS API returned no audio URL: {data}")
+
+            audio_response = await client.get(audio_url)
+            if audio_response.status_code != 200:
+                raise TTSError(
+                    f"Audio download failed: {audio_response.status_code}",
+                    status_code=audio_response.status_code,
+                )
+            yield audio_response.content
 
 
 class MockTTSClient:
@@ -88,7 +91,7 @@ class MockTTSClient:
     async def synthesize(
         self,
         text: str,
-        voice: str = "alex",
+        voice: str = "Cherry",
         speed: float = 1.0,
         stream: bool = True,
     ) -> AsyncIterator[bytes]:

@@ -44,7 +44,9 @@ def mock_settings():
         mock.llm_model = "deepseek-ai/DeepSeek-V3"
         mock.llm_temperature = 0.3
         mock.asr_model = "FunAudioLLM/SenseVoiceSmall"
-        mock.tts_model = "FunAudioLLM/CosyVoice2-0.5B"
+        mock.tts_model = "qwen3-tts-flash"
+        mock.dashscope_api_key = "test-dashscope-key"
+        mock.dashscope_base_url = "https://dashscope.aliyuncs.com/api/v1"
         mock.embedding_model = "BAAI/bge-large-zh-v1.5"
         mock.data_dir = "data"
         yield mock

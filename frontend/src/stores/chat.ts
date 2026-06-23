@@ -34,7 +34,7 @@ export const useChatStore = create<ChatStore>((set) => ({
     avatar: false,
   },
   wsConnected: false,
-  showHuman: false,
+  showHuman: true,
   addMessage: (message) =>
     set((state) => ({
       messages: [

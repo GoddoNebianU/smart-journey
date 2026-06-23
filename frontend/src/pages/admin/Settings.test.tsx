@@ -20,7 +20,7 @@ import Settings from "./Settings"
 const avatarConfig: AvatarConfig = {
   id: "1",
   name: "小灵",
-  voice_id: "bella",
+  voice_id: "Cherry",
   voice_speed: 1.0,
   is_active: true,
 }
@@ -56,7 +56,7 @@ describe("Settings", () => {
       </MemoryRouter>,
     )
     await waitFor(() => expect(screen.getByText("小灵")).toBeInTheDocument())
-    expect(screen.getByText("bella")).toBeInTheDocument()
+    expect(screen.getByText("Cherry")).toBeInTheDocument()
     expect(screen.getByText("1x")).toBeInTheDocument()
     expect(screen.getByText("已激活")).toBeInTheDocument()
   })

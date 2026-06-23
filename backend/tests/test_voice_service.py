@@ -78,8 +78,8 @@ class TestGetAsrTtsInit:
             patch("app.services.voice_service.TTSClient") as mock_ctor,
             patch("app.services.voice_service.settings") as mock_settings,
         ):
-            mock_settings.siliconflow_api_key = "k"
-            mock_settings.siliconflow_base_url = "u"
+            mock_settings.dashscope_api_key = "k"
+            mock_settings.dashscope_base_url = "u"
             mock_settings.tts_model = "m"
             instance = MagicMock()
             mock_ctor.return_value = instance

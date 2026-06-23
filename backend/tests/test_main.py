@@ -114,16 +114,16 @@ class TestListScenicAreas:
 class TestServeAudio:
     @pytest.mark.asyncio
     async def test_serve_audio_file(self, tmp_path):
-        """存在的音频文件返回 200 + audio/mpeg。"""
-        audio_file = tmp_path / "intro.mp3"
+        """存在的音频文件返回 200 + audio/wav。"""
+        audio_file = tmp_path / "intro.wav"
         audio_file.write_bytes(b"fake mp3 content")
 
         with patch("app.main.AUDIO_DIR", tmp_path):
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                resp = await client.get("/api/audio/intro.mp3")
+                resp = await client.get("/api/audio/intro.wav")
                 assert resp.status_code == 200
-                assert resp.headers["content-type"] == "audio/mpeg"
+                assert resp.headers["content-type"] == "audio/wav"
                 assert resp.content == b"fake mp3 content"
 
     @pytest.mark.asyncio
@@ -132,7 +132,7 @@ class TestServeAudio:
         with patch("app.main.AUDIO_DIR", tmp_path):
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                resp = await client.get("/api/audio/nonexistent.mp3")
+                resp = await client.get("/api/audio/nonexistent.wav")
                 assert resp.status_code == 404
 
 

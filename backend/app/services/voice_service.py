@@ -35,8 +35,8 @@ def _get_tts() -> TTSClient:
     global _tts_client
     if _tts_client is None:
         _tts_client = TTSClient(
-            api_key=settings.siliconflow_api_key,
-            base_url=settings.siliconflow_base_url,
+            api_key=settings.dashscope_api_key,
+            base_url=settings.dashscope_base_url,
             model=settings.tts_model,
         )
     return _tts_client

@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '全天开放（红门06:00-18:00）',
     },
-    'avatar': {'name': '岱宗', 'voice_id': 'diana', 'voice_speed': 1.0},
+    'avatar': {'name': '岱宗', 'voice_id': 'Cherry', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'TS-001', 'name': '南天门', 'position': '泰山顶部', 'parameters': '海拔1460米', 'function': '登顶标志', 'culture': '泰山登顶标志性建筑', 'description': '南天门位于泰山顶部，是登顶的标志性建筑，门楼巍峨壮观，过此门即入天界。', 'highlights': '登顶标志、天街入口', 'show_info': '全天开放', 'remarks': '十八盘攀登终点', 'tags': json.dumps(["登顶", "标志"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'TS-002', 'name': '十八盘', 'position': '泰山中部', 'parameters': '1633级台阶', 'function': '登山步道', 'culture': '泰山最险峻的登山路段', 'description': '十八盘是泰山最险峻的登山路段，共1633级台阶，蜿蜒盘旋于悬崖峭壁之间，是泰山登山的最大挑战。', 'highlights': '1633级台阶、险峻壮观', 'show_info': '全天开放', 'remarks': '体力要求高，可乘索道替代', 'tags': json.dumps(["登山", "险峻"], ensure_ascii=False), 'sort_order': 2},

@@ -122,7 +122,7 @@ async def handle_text_input(
         await _increment_message_count(db, session_id)
 
     avatar_config = await _get_avatar_config(scenic_area_id)
-    voice = avatar_config.voice_id if avatar_config and avatar_config.voice_id else "diana"
+    voice = avatar_config.voice_id if avatar_config and avatar_config.voice_id else "Cherry"
     speed = avatar_config.voice_speed if avatar_config else 1.0
 
     t0 = time.time()
@@ -138,8 +138,8 @@ async def handle_text_input(
         from app.core.voice.tts_client import TTSClient
         from app.config import settings
         tts = TTSClient(
-            api_key=settings.siliconflow_api_key,
-            base_url=settings.siliconflow_base_url,
+            api_key=settings.dashscope_api_key,
+            base_url=settings.dashscope_base_url,
             model=settings.tts_model,
         )
 
@@ -150,7 +150,7 @@ async def handle_text_input(
         if audio_chunks:
             audio_bytes = b"".join(audio_chunks)
             file_uuid = uuid.uuid4()
-            filename = f"{file_uuid}.mp3"
+            filename = f"{file_uuid}.wav"
 
             _AUDIO_DIR.mkdir(parents=True, exist_ok=True)
             file_path = _AUDIO_DIR / filename

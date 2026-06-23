@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '全天开放（部分景点08:00-17:00）',
     },
-    'avatar': {'name': '苏小', 'voice_id': 'diana', 'voice_speed': 1.0},
+    'avatar': {'name': '苏小', 'voice_id': 'Cherry', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'XH-001', 'name': '断桥残雪', 'position': '白堤东端', 'parameters': '西湖十景之一', 'function': '观景', 'culture': '白娘子与许仙相会之处', 'description': '断桥残雪是西湖十景之一，冬日雪后桥面残雪斑驳，远望若断若连，也是白娘子传说的发生地。', 'highlights': '西湖十景、白蛇传说', 'show_info': '全天可观赏', 'remarks': '冬雪后最佳', 'tags': json.dumps(["文化", "传说"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'XH-002', 'name': '三潭印月', 'position': '西湖中央', 'parameters': '西湖中最大岛屿', 'function': '游览', 'culture': '人民币壹圆背面图案', 'description': '三潭印月是西湖中最大的岛屿，三座石塔立于湖中，中秋月夜塔中点烛，洞口糊薄纸灯光透出如月，是人民币壹圆背面图案。', 'highlights': '三塔映月、壹圆图案', 'show_info': '08:00-17:00需乘船', 'remarks': '需购船票上岛', 'tags': json.dumps(["岛屿", "标志性"], ensure_ascii=False), 'sort_order': 2},

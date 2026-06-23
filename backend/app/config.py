@@ -16,7 +16,10 @@ class Settings(BaseSettings):
 
     asr_model: str = "FunAudioLLM/SenseVoiceSmall"
 
-    tts_model: str = "FunAudioLLM/CosyVoice2-0.5B"
+    tts_model: str = "qwen3-tts-flash"
+
+    dashscope_api_key: str = ""
+    dashscope_base_url: str = "https://dashscope.aliyuncs.com/api/v1"
 
     embedding_model: str = "BAAI/bge-large-zh-v1.5"
 

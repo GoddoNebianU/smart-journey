@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '06:00-18:00（淡季07:00-17:30）',
     },
-    'avatar': {'name': '峨眉仙', 'voice_id': 'diana', 'voice_speed': 1.0},
+    'avatar': {'name': '峨眉仙', 'voice_id': 'Cherry', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'EM-001', 'name': '金顶', 'position': '峨眉山主峰', 'parameters': '海拔3077米', 'function': '朝拜观景', 'culture': '峨眉山精华所在，四面十方普贤金像', 'description': '金顶是峨眉山的精华所在，海拔3077米，四面十方普贤金像庄严矗立，可观云海、日出、佛光三大奇观。', 'highlights': '四面十方普贤、佛光奇观', 'show_info': '全天开放', 'remarks': '索道可达，注意高反', 'tags': json.dumps(["金顶", "佛教"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'EM-002', 'name': '万年寺', 'position': '峨眉山中部', 'parameters': '始建于东晋', 'function': '佛教朝拜', 'culture': '峨眉山历史最悠久的寺庙之一', 'description': '万年寺始建于东晋，是峨眉山历史最悠久的寺庙之一，寺内无梁砖殿造型独特，供奉普贤菩萨铜像。', 'highlights': '无梁砖殿、普贤铜像', 'show_info': '07:00-18:00', 'remarks': '', 'tags': json.dumps(["寺庙", "古建"], ensure_ascii=False), 'sort_order': 2},

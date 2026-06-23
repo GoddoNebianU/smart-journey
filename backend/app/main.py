@@ -60,7 +60,7 @@ async def serve_audio(filename: str):
     if not file_path.exists():
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Audio file not found")
-    return FileResponse(file_path, media_type="audio/mpeg")
+    return FileResponse(file_path, media_type="audio/wav")
 
 
 @app.get("/health")
