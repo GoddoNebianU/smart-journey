@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '08:30-17:00（淡季至16:30）',
     },
-    'avatar': {'name': '九妹', 'voice_id': 'Katerina', 'voice_speed': 1.0},
+    'avatar': {'name': '九妹', 'voice_id': 'Cherry', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'JZ-001', 'name': '五花海', 'position': '日则沟', 'parameters': '色彩最丰富的海子', 'function': '观赏', 'culture': '九寨沟色彩最丰富的海子', 'description': '五花海是九寨沟色彩最丰富的海子，湖水呈鹅黄、翠绿、天蓝等色交织，俯瞰如孔雀开屏，美不胜收。', 'highlights': '五彩湖水、孔雀开屏', 'show_info': '全天可观赏', 'remarks': '秋季色彩最丰富', 'tags': json.dumps(["海子", "色彩"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'JZ-002', 'name': '诺日朗瀑布', 'position': '三条沟交汇处', 'parameters': '宽约300米', 'function': '观赏', 'culture': '中国最宽的高山瀑布之一', 'description': '诺日朗瀑布是中国最宽的高山瀑布之一，宽约300米，水流从钙华滩上飞泻而下，气势磅礴壮观。', 'highlights': '中国最宽瀑布之一', 'show_info': '全天可观赏', 'remarks': '', 'tags': json.dumps(["瀑布", "壮观"], ensure_ascii=False), 'sort_order': 2},

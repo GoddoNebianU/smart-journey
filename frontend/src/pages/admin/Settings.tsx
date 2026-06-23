@@ -19,7 +19,7 @@ export default function Settings() {
       if (data) {
         form.setFieldsValue({
           name: data.name || "",
-          voice_id: data.voice_id || "Katerina",
+          voice_id: data.voice_id || "Cherry",
           voice_speed: data.voice_speed || 1.0,
         })
       }

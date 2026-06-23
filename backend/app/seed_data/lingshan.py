@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '07:30-17:30（冬季至17:00）',
     },
-    'avatar': {'name': '灵灵', 'voice_id': 'Katerina', 'voice_speed': 1.0},
+    'avatar': {'name': '灵灵', 'voice_id': 'Cherry', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'LS-001', 'name': '灵山大佛', 'position': '景区核心区域', 'parameters': '佛像高88米，青铜铸造', 'function': '佛教朝拜、观景', 'culture': '世界著名大佛之一，象征和平与智慧', 'description': '灵山大佛是世界著名的大佛之一，佛像高88米，连同莲花座总高101.5米。大佛面朝太湖，背靠灵山，庄严慈祥。', 'highlights': '88米青铜大佛、抱佛脚祈福', 'show_info': '全天开放', 'remarks': '建议游览时间1小时', 'tags': json.dumps(["宗教", "地标", "观景"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'LS-002', 'name': '九龙灌浴', 'position': '大佛广场东侧', 'parameters': '大型动态雕塑群', 'function': '佛教文化体验', 'culture': '再现释迦牟尼诞生时九龙喷水沐浴的传说', 'description': '九龙灌浴是中国最大的动态音乐青铜雕塑群，每天定时表演。莲花中的太子佛像缓缓升起，九条龙同时喷水。', 'highlights': '动态音乐喷泉表演、太子佛升空', 'show_info': '每日10:00、11:30、14:00、16:00表演', 'remarks': '表演约6分钟，提前占位', 'tags': json.dumps(["宗教", "表演"], ensure_ascii=False), 'sort_order': 2},
