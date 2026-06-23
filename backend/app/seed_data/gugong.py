@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '08:30-17:00（周一闭馆）',
     },
-    'avatar': {'name': '小宫', 'voice_id': 'Maia', 'voice_speed': 1.0},
+    'avatar': {'name': '小宫', 'voice_id': 'Neil', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'GG-001', 'name': '太和殿', 'position': '中轴线核心', 'parameters': '面积2377平方米', 'function': '皇家大典', 'culture': '中国现存最大的木结构殿宇', 'description': '太和殿俗称金銮殿，是中国现存最大的木结构殿宇，明清两代皇帝举行盛大典礼之所，建筑庄严宏伟。', 'highlights': '金銮殿、龙椅宝座', 'show_info': '随故宫开放', 'remarks': '殿内不可进入', 'tags': json.dumps(["宫殿", "地标"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'GG-002', 'name': '乾清宫', 'position': '内廷正殿', 'parameters': '明代建筑', 'function': '皇帝寝宫', 'culture': '清代皇帝处理日常政务之处', 'description': '乾清宫是内廷后三宫之首，明代为皇帝寝宫，清代为处理日常政务和举行宴饮之所。', 'highlights': '正大光明匾、皇帝寝宫', 'show_info': '随故宫开放', 'remarks': '', 'tags': json.dumps(["宫殿", "历史"], ensure_ascii=False), 'sort_order': 2},

@@ -122,7 +122,7 @@ async def handle_text_input(
         await _increment_message_count(db, session_id)
 
     avatar_config = await _get_avatar_config(scenic_area_id)
-    voice = avatar_config.voice_id if avatar_config and avatar_config.voice_id else "Maia"
+    voice = avatar_config.voice_id if avatar_config and avatar_config.voice_id else "Neil"
     speed = avatar_config.voice_speed if avatar_config else 1.0
 
     t0 = time.time()
