@@ -1,35 +1,41 @@
 import { render } from "@testing-library/react"
 import { DigitalHuman } from "./DigitalHuman"
+import { useChatStore } from "@/stores/chat"
 import "@testing-library/jest-dom"
 
 describe("DigitalHuman", () => {
-  it("renders when visible=false, check opacity class opacity-[0.06] exists", () => {
-    const { container } = render(<DigitalHuman visible={false} />)
-    
-    const digitalHuman = container.querySelector(".absolute.inset-0")
-    expect(digitalHuman).toBeInTheDocument()
-    
-    const opacityDiv = digitalHuman?.querySelector(".transition-opacity")
-    expect(opacityDiv).toBeInTheDocument()
-    expect(opacityDiv).toHaveClass("opacity-[0.06]")
+  beforeEach(() => {
+    useChatStore.setState({ isPlaying: false })
   })
 
-  it("renders when visible=true, check opacity class opacity-100 exists", () => {
-    const { container } = render(<DigitalHuman visible={true} />)
-    
-    const digitalHuman = container.querySelector(".absolute.inset-0")
-    expect(digitalHuman).toBeInTheDocument()
-    
-    const opacityDiv = digitalHuman?.querySelector(".transition-opacity")
-    expect(opacityDiv).toBeInTheDocument()
-    expect(opacityDiv).toHaveClass("opacity-100")
+  it("renders an img element with alt '数字人'", () => {
+    const { getByAltText } = render(<DigitalHuman visible={true} />)
+    const img = getByAltText("数字人")
+    expect(img).toBeInTheDocument()
+    expect(img.tagName).toBe("IMG")
   })
 
-  it("always renders the '数字人' text", () => {
-    const { container } = render(<DigitalHuman visible={false} />)
-    
-    const textElement = container.querySelector("p.text-2xl")
-    expect(textElement).toBeInTheDocument()
-    expect(textElement).toHaveTextContent("数字人")
+  it("applies opacity-100 when visible=true", () => {
+    const { getByAltText } = render(<DigitalHuman visible={true} />)
+    expect(getByAltText("数字人")).toHaveClass("opacity-100")
+  })
+
+  it("applies opacity-[0.06] when visible=false", () => {
+    const { getByAltText } = render(<DigitalHuman visible={false} />)
+    expect(getByAltText("数字人")).toHaveClass("opacity-[0.06]")
+  })
+
+  it("shows idle image when not playing", () => {
+    useChatStore.setState({ isPlaying: false })
+    const { getByAltText } = render(<DigitalHuman visible={true} />)
+    const img = getByAltText("数字人") as HTMLImageElement
+    expect(img.src).toContain("avatar-idle")
+  })
+
+  it("shows speaking image when playing", () => {
+    useChatStore.setState({ isPlaying: true })
+    const { getByAltText } = render(<DigitalHuman visible={true} />)
+    const img = getByAltText("数字人") as HTMLImageElement
+    expect(img.src).toContain("avatar-speaking")
   })
 })

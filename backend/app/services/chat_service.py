@@ -20,7 +20,6 @@ from app.schemas.chat import (
     MessageOut,
     PongOut,
     SystemOut,
-    VideoFrameOut,
 )
 from app.services import rag_service, sentiment_service
 from app.services.voice_service import asr

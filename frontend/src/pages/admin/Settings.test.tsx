@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, waitFor, fireEvent } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
-import userEvent from "@testing-library/user-event"
 import { useAdminStore } from "@/stores/admin"
 import type { AvatarConfig } from "@/types"
 
@@ -21,7 +20,6 @@ import Settings from "./Settings"
 const avatarConfig: AvatarConfig = {
   id: "1",
   name: "小灵",
-  avatar_url: null,
   voice_id: "bella",
   voice_speed: 1.0,
   is_active: true,
@@ -63,7 +61,7 @@ describe("Settings", () => {
     expect(screen.getByText("已激活")).toBeInTheDocument()
   })
 
-  it("renders the edit and upload buttons in display mode", async () => {
+  it("renders the edit button in display mode", async () => {
     vi.mocked(api.get).mockResolvedValueOnce(avatarConfig)
     render(
       <MemoryRouter>
@@ -72,14 +70,12 @@ describe("Settings", () => {
     )
     await waitFor(() => expect(screen.getByText("小灵")).toBeInTheDocument())
     expect(screen.getByText("修改配置")).toBeInTheDocument()
-    expect(screen.getByText("上传形象图片")).toBeInTheDocument()
   })
 
   it("shows dash placeholders and 未激活 for an empty config", async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       id: "1",
       name: "",
-      avatar_url: null,
       voice_id: "",
       voice_speed: 0,
       is_active: false,
@@ -118,34 +114,6 @@ describe("Settings", () => {
     )
     await waitFor(() =>
       expect(screen.getByText("保存成功")).toBeInTheDocument(),
-    )
-  })
-
-  it("uploads an avatar image via the file input", async () => {
-    vi.mocked(api.get).mockResolvedValue(avatarConfig)
-    vi.mocked(api.upload).mockResolvedValueOnce({ status: "ok" })
-    const { container } = render(
-      <MemoryRouter>
-        <Settings />
-      </MemoryRouter>,
-    )
-    await waitFor(() => expect(screen.getByText("小灵")).toBeInTheDocument())
-
-    const input = container.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement
-    expect(input).not.toBeNull()
-    const file = new File(["img"], "avatar.png", { type: "image/png" })
-    await userEvent.upload(input, file)
-
-    await waitFor(() =>
-      expect(vi.mocked(api.upload)).toHaveBeenCalledWith(
-        "/admin/avatar/image",
-        expect.any(FormData),
-      ),
-    )
-    await waitFor(() =>
-      expect(screen.getByText("形象图片上传成功")).toBeInTheDocument(),
     )
   })
 

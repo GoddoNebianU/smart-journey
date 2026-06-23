@@ -6,7 +6,6 @@ export interface ChatStore {
   isLoading: boolean
   isRecording: boolean
   isPlaying: boolean
-  frameQueue: string[]
   capabilities: {
     asr: boolean
     tts: boolean
@@ -18,7 +17,6 @@ export interface ChatStore {
   setIsLoading: (isLoading: boolean) => void
   setIsRecording: (isRecording: boolean) => void
   setIsPlaying: (isPlaying: boolean) => void
-  addToFrameQueue: (frame: string) => void
   setCapabilities: (capabilities: ChatStore["capabilities"]) => void
   setWsConnected: (connected: boolean) => void
   setShowHuman: (show: boolean) => void
@@ -30,7 +28,6 @@ export const useChatStore = create<ChatStore>((set) => ({
   isLoading: false,
   isRecording: false,
   isPlaying: false,
-  frameQueue: [],
   capabilities: {
     asr: false,
     tts: false,
@@ -52,8 +49,6 @@ export const useChatStore = create<ChatStore>((set) => ({
   setIsLoading: (isLoading) => set({ isLoading }),
   setIsRecording: (isRecording) => set({ isRecording }),
   setIsPlaying: (isPlaying) => set({ isPlaying }),
-  addToFrameQueue: (frame) =>
-    set((state) => ({ frameQueue: [...state.frameQueue, frame] })),
   setCapabilities: (capabilities) => set({ capabilities }),
   setWsConnected: (wsConnected) => set({ wsConnected }),
   setShowHuman: (showHuman) => set({ showHuman }),

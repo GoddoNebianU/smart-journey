@@ -9,8 +9,6 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
-    musetalk_device: str = "cpu"
-
     data_dir: str = "data"
 
     llm_model: str = "deepseek-ai/DeepSeek-V3"

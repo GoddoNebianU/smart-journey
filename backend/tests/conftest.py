@@ -46,6 +46,5 @@ def mock_settings():
         mock.asr_model = "FunAudioLLM/SenseVoiceSmall"
         mock.tts_model = "FunAudioLLM/CosyVoice2-0.5B"
         mock.embedding_model = "BAAI/bge-large-zh-v1.5"
-        mock.musetalk_device = "cpu"
         mock.data_dir = "data"
         yield mock

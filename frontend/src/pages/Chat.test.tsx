@@ -78,9 +78,9 @@ describe("Chat page", () => {
     expect(screen.getByText("发送")).toBeInTheDocument()
   })
 
-  it("renders DigitalHuman background placeholder text", async () => {
+  it("renders DigitalHuman background image", async () => {
     await renderChat()
-    expect(screen.getByText("数字人")).toBeInTheDocument()
+    expect(screen.getByAltText("数字人")).toBeInTheDocument()
   })
 
   it("sends text through ChatInputBar via useChatSocket.sendText", async () => {
@@ -101,7 +101,7 @@ describe("Chat page", () => {
       screen.queryByText("你好！我是灵山胜境的AI导览助手，请问有什么可以帮您的？")
     ).toBeNull()
     // DigitalHuman 仍然渲染（仅透明度变化）
-    expect(screen.getByText("数字人")).toBeInTheDocument()
+    expect(screen.getByAltText("数字人")).toBeInTheDocument()
     // 输入栏始终渲染
     expect(screen.getByPlaceholderText("输入您的问题...")).toBeInTheDocument()
   })

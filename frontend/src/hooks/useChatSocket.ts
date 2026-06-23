@@ -57,11 +57,6 @@ export function useChatSocket(scenicAreaId: string) {
           })
           useChatStore.getState().setIsLoading(false)
           break
-        case "video_frame":
-          if (msg.data) {
-            useChatStore.getState().addToFrameQueue(msg.data)
-          }
-          break
         case "system":
           break
         case "pong":

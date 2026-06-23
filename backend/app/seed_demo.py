@@ -34,7 +34,6 @@ async def _seed_area(db, data: dict):
     db.add(AvatarConfig(
         id=str(uuid.uuid4()),
         scenic_area_id=area_id,
-        avatar_url="",
         **avatar_data,
     ))
 

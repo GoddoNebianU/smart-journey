@@ -14,13 +14,6 @@ class MessageOut(BaseModel):
     audio_url: str | None = None
 
 
-class VideoFrameOut(BaseModel):
-    type: str = "video_frame"
-    data: str
-    timestamp: float
-    is_final: bool = False
-
-
 class ErrorOut(BaseModel):
     type: str = "error"
     code: str

@@ -1,4 +1,5 @@
 import { useRef, useEffect } from "react"
+import { useChatStore } from "@/stores/chat"
 
 interface MessageBubbleProps {
   type: "user" | "assistant"
@@ -29,7 +30,14 @@ export function MessageBubble({ type, content, audioUrl, isLatest }: MessageBubb
       >
         <p className="whitespace-pre-wrap">{content}</p>
         {audioUrl && (
-          <audio ref={audioRef} className="hidden" src={audioUrl} />
+          <audio
+            ref={audioRef}
+            className="hidden"
+            src={audioUrl}
+            onPlay={() => useChatStore.getState().setIsPlaying(true)}
+            onPause={() => useChatStore.getState().setIsPlaying(false)}
+            onEnded={() => useChatStore.getState().setIsPlaying(false)}
+          />
         )}
       </div>
     </div>

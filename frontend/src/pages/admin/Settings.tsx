@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react"
-import { Card, Button, Form, Input, Select, Slider, Upload, Typography, Space, message } from "antd"
-import { UploadOutlined } from "@ant-design/icons"
+import { Card, Button, Form, Input, Select, Slider, Typography, Space, message } from "antd"
 import { api } from "@/lib/api"
 import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
@@ -38,20 +37,6 @@ export default function Settings() {
     } catch {
       message.error("保存失败")
     }
-  }
-
-  const handleImageUpload = async (file: File) => {
-    const formData = new FormData()
-    formData.append("image", file)
-    try {
-      await api.upload("/admin/avatar/image", formData)
-      const updated = await api.get<AvatarConfig>("/admin/avatar")
-      setConfig(updated)
-      message.success("形象图片上传成功")
-    } catch {
-      message.error("上传失败")
-    }
-    return false
   }
 
   return (
@@ -99,13 +84,6 @@ export default function Settings() {
             </div>
             <Space style={{ marginTop: 16 }}>
               <Button onClick={() => setEditing(true)}>修改配置</Button>
-              <Upload
-                showUploadList={false}
-                beforeUpload={handleImageUpload}
-                accept="image/*"
-              >
-                <Button icon={<UploadOutlined />}>上传形象图片</Button>
-              </Upload>
             </Space>
           </>
         )}

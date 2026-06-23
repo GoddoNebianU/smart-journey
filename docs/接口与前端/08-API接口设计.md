@@ -98,7 +98,7 @@ graph TB
 
 **`WS /ws/chat`**
 
-主通信通道，承载文本、音频、视频帧的实时双向通信。
+主通信通道，承载文本、音频的实时双向通信。
 
 **连接参数：**
 
@@ -137,7 +137,6 @@ graph TB
 |------|------|-----------|
 | connected | 连接建立成功（握手响应） | `{"capabilities": {"asr_available": true, ...}}` |
 | message | 完整回复（文本 + 音频 URL） | `{"full_text": "...", "audio_url": "/api/audio/xxx.mp3"}` |
-| video_frame | 数字人视频帧 | `{"data": "<base64 JPEG>", "timestamp": 12345.67, "is_final": false}` |
 | error | 错误信息 | `{"code": "ASR_UNAVAILABLE", "message": "..."}` |
 | system | 系统通知（仅语音识别结果） | `{"message": "语音识别结果：..."}` |
 | pong | 心跳响应 | `{}` |
@@ -265,7 +264,6 @@ graph TB
 |------|------|------|
 | GET | /api/admin/avatar | 获取当前配置 |
 | PUT | /api/admin/avatar | 更新配置 |
-| POST | /api/admin/avatar/image | 上传头像图片 |
 
 **配置更新请求：**
 

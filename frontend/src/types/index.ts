@@ -166,7 +166,6 @@ export interface GenerateReportResponse {
 export interface AvatarConfig {
   id?: string
   name: string
-  avatar_url: string | null
   voice_id: string
   voice_speed: number
   is_active: boolean

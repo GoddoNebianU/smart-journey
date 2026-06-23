@@ -1,7 +1,4 @@
 import json
-import os
-import shutil
-import tempfile
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -322,7 +319,6 @@ class TestAvatar:
                 id="av-config-1",
                 scenic_area_id="lingshan",
                 name="小灵",
-                avatar_url="/static/avatar/test.png",
                 voice_id="voice-001",
                 voice_speed=1.2,
                 is_active=True,
@@ -345,7 +341,6 @@ class TestAvatar:
                 data = resp.json()
                 assert data["id"] == "av-config-1"
                 assert data["name"] == "小灵"
-                assert data["avatar_url"] == "/static/avatar/test.png"
                 assert data["voice_id"] == "voice-001"
                 assert data["voice_speed"] == 1.2
                 assert data["is_active"] is True
@@ -385,118 +380,3 @@ class TestAvatar:
                 data = resp.json()
                 assert data["status"] == "ok"
                 assert data["id"] == "av-config-1"
-
-
-class TestAvatarImageUpload:
-
-    @pytest_asyncio.fixture
-    async def tmp_data_dir(self):
-        tmp_dir = tempfile.mkdtemp(prefix="smart-journey-test-")
-        with patch("app.api.admin_reports.settings") as mock_settings:
-            mock_settings.data_dir = tmp_dir
-            yield tmp_dir
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-
-    @pytest_asyncio.fixture
-    async def seeded_avatar_for_upload(self, seeded_area):
-        async with TestSession() as db:
-            config = AvatarConfig(
-                id="av-up-1",
-                scenic_area_id="lingshan",
-                name="小灵",
-                avatar_url="/static/avatar/old.png",
-                voice_id="voice-001",
-                voice_speed=1.0,
-                is_active=True,
-            )
-            db.add(config)
-            await db.commit()
-
-    @pytest.mark.asyncio
-    async def test_upload_image_success_updates_config(self, seeded_avatar_for_upload, tmp_data_dir):
-        with patch("app.api.admin_auth.settings") as mock_auth:
-            mock_auth.admin_api_key = "test-key"
-            transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                files = {"file": ("avatar.png", b"\x89PNG\r\n\x1a\n", "image/png")}
-                resp = await client.post(
-                    "/api/admin/avatar/image",
-                    params={"scenic_area_id": "lingshan"},
-                    files=files,
-                    headers=_auth_headers(),
-                )
-                assert resp.status_code == 200
-                data = resp.json()
-                assert data["status"] == "ok"
-                assert data["avatar_url"].startswith("/static/avatar/")
-                assert data["avatar_url"].endswith(".png")
-
-                avatar_dir = os.path.join(tmp_data_dir, "avatar")
-                uploaded = os.listdir(avatar_dir)
-                assert len(uploaded) == 1
-                assert uploaded[0].endswith(".png")
-
-    @pytest.mark.asyncio
-    async def test_upload_image_success_creates_no_config(self, seeded_area, tmp_data_dir):
-        with patch("app.api.admin_auth.settings") as mock_auth:
-            mock_auth.admin_api_key = "test-key"
-            transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                files = {"file": ("avatar.jpg", b"\xff\xd8\xff\xe0", "image/jpeg")}
-                resp = await client.post(
-                    "/api/admin/avatar/image",
-                    params={"scenic_area_id": "lingshan"},
-                    files=files,
-                    headers=_auth_headers(),
-                )
-                assert resp.status_code == 200
-                assert resp.json()["avatar_url"].endswith(".jpg")
-
-    @pytest.mark.asyncio
-    async def test_upload_image_too_large_returns_413(self, seeded_area, tmp_data_dir):
-        with patch("app.api.admin_auth.settings") as mock_auth:
-            mock_auth.admin_api_key = "test-key"
-            transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                large_content = b"x" * (10 * 1024 * 1024 + 1)
-                files = {"file": ("big.png", large_content, "image/png")}
-                resp = await client.post(
-                    "/api/admin/avatar/image",
-                    params={"scenic_area_id": "lingshan"},
-                    files=files,
-                    headers=_auth_headers(),
-                )
-                assert resp.status_code == 413
-                assert resp.json()["detail"]["error"]["code"] == "FILE_TOO_LARGE"
-
-    @pytest.mark.asyncio
-    async def test_upload_image_invalid_extension_returns_400(self, seeded_area, tmp_data_dir):
-        with patch("app.api.admin_auth.settings") as mock_auth:
-            mock_auth.admin_api_key = "test-key"
-            transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                files = {"file": ("file.gif", b"GIF89a", "image/gif")}
-                resp = await client.post(
-                    "/api/admin/avatar/image",
-                    params={"scenic_area_id": "lingshan"},
-                    files=files,
-                    headers=_auth_headers(),
-                )
-                assert resp.status_code == 400
-                assert resp.json()["detail"]["error"]["code"] == "INVALID_FILE_TYPE"
-
-    @pytest.mark.asyncio
-    async def test_upload_image_webp_extension_accepted(self, seeded_area, tmp_data_dir):
-        with patch("app.api.admin_auth.settings") as mock_auth:
-            mock_auth.admin_api_key = "test-key"
-            transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-                files = {"file": ("img.webp", b"RIFF\x00\x00", "image/webp")}
-                resp = await client.post(
-                    "/api/admin/avatar/image",
-                    params={"scenic_area_id": "lingshan"},
-                    files=files,
-                    headers=_auth_headers(),
-                )
-                assert resp.status_code == 200
-                assert resp.json()["avatar_url"].endswith(".webp")

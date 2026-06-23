@@ -58,7 +58,6 @@ describe("useChatSocket", () => {
       isLoading: false,
       isRecording: false,
       isPlaying: false,
-      frameQueue: [],
       capabilities: { asr: false, tts: false, avatar: false },
       wsConnected: false,
       showHuman: false,
@@ -191,19 +190,6 @@ describe("useChatSocket", () => {
     expect(msg?.audioUrl).toBe("https://cdn.example.com/a.mp3")
     // 收到消息后 loading 应被关闭
     expect(useChatStore.getState().isLoading).toBe(false)
-  })
-
-  test("收到 video_frame 类型将帧加入队列", () => {
-    renderHook(() => useChatSocket("lingshan"))
-    const ws = lastWs()
-
-    act(() => {
-      ws.onmessage?.(
-        msgEvent(JSON.stringify({ type: "video_frame", data: "base64-frame-data" })),
-      )
-    })
-
-    expect(useChatStore.getState().frameQueue).toContain("base64-frame-data")
   })
 
   test("收到 pong 心跳响应不崩溃", () => {
