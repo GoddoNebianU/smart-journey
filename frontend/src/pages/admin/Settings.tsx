@@ -3,22 +3,27 @@ import { Card, Button, Form, Input, Select, Slider, Typography, Space, message }
 import { api } from "@/lib/api"
 import { handleApiError } from "@/lib/error"
 import { useAdminStore } from "@/stores/admin"
-import type { AvatarConfig } from "@/types"
+import type { AvatarConfig, AvatarInfo, AvatarListResponse } from "@/types"
 
-const VOICES = ["Maia", "Ethan", "Katerina", "Neil"]
+const VOICES = ["Cherry", "Ethan", "Katerina", "Neil"]
 
 export default function Settings() {
   const [config, setConfig] = useState<AvatarConfig | null>(null)
+  const [avatars, setAvatars] = useState<AvatarInfo[]>([])
   const [editing, setEditing] = useState(false)
   const [form] = Form.useForm()
   const apiKey = useAdminStore((s) => s.apiKey)
 
   useEffect(() => {
+    api.get<AvatarListResponse>("/admin/avatar/avatars")
+      .then((data) => setAvatars(data.avatars))
+      .catch(() => setAvatars([]))
     api.get<AvatarConfig>("/admin/avatar").then((data) => {
       setConfig(data)
       if (data) {
         form.setFieldsValue({
           name: data.name || "",
+          avatar_id: data.avatar_id || undefined,
           voice_id: data.voice_id || "Cherry",
           voice_speed: data.voice_speed || 1.0,
         })
@@ -39,6 +44,8 @@ export default function Settings() {
     }
   }
 
+  const avatarDisplayName = avatars.find((a) => a.avatar_id === config?.avatar_id)?.name || config?.avatar_id || "—"
+
   return (
     <div>
       <Typography.Title level={3} style={{ marginBottom: 24 }}>系统设置</Typography.Title>
@@ -48,6 +55,13 @@ export default function Settings() {
           <Form form={form} layout="vertical" style={{ maxWidth: 500 }}>
             <Form.Item label="名称" name="name" rules={[{ required: true, message: "请输入名称" }]}>
               <Input />
+            </Form.Item>
+            <Form.Item label="形象" name="avatar_id">
+              <Select
+                allowClear
+                placeholder="选择数字人形象"
+                options={avatars.map((a) => ({ label: a.name, value: a.avatar_id }))}
+              />
             </Form.Item>
             <Form.Item label="语音" name="voice_id">
               <Select options={VOICES.map((v) => ({ label: v, value: v }))} />
@@ -66,6 +80,10 @@ export default function Settings() {
               <div>
                 <Typography.Text type="secondary">名称</Typography.Text>
                 <p>{config?.name || "—"}</p>
+              </div>
+              <div>
+                <Typography.Text type="secondary">形象</Typography.Text>
+                <p>{avatarDisplayName}</p>
               </div>
               <div>
                 <Typography.Text type="secondary">语音</Typography.Text>
