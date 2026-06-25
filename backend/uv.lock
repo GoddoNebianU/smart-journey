@@ -1165,7 +1165,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.14.1" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "python-multipart", specifier = ">=0.0.32" },
-    { name = "rank-bm25", specifier = ">=0.2.2" },
+    { name = "rank-bm25", specifier = ">=0.2.1" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.50" },
 ]
 
