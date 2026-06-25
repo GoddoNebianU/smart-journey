@@ -11,7 +11,7 @@ from pathlib import Path
 VENDOR_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(VENDOR_DIR))
 
-DATA_DIR = VENDOR_DIR.parent.parent / "data"
+DATA_DIR = Path(os.environ.get("AVATAR_DATA_DIR", str(VENDOR_DIR.parent.parent / "data")))
 os.environ.setdefault("A2M_MODEL_PATH", str(DATA_DIR / "avatar_weights" / "model_1.onnx"))
 os.environ.setdefault(
     "PARAFORMER_MODEL_PATH",
