@@ -25,9 +25,19 @@ async def startup():
         id="daily_aggregation",
         replace_existing=True,
     )
+    from app.tasks.media_cleanup import cleanup_media_files
+
+    scheduler.add_job(
+        cleanup_media_files,
+        "cron",
+        hour=2,
+        minute=0,
+        id="media_cleanup",
+        replace_existing=True,
+    )
     if not scheduler.running:
         scheduler.start()
-        logger.info("Scheduler started (daily aggregation @ 00:05)")
+        logger.info("Scheduler started (daily aggregation @ 00:05, media cleanup @ 02:00)")
 
     logger.info("Startup complete")
 

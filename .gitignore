@@ -12,6 +12,7 @@ wheels/
 
 # Backend generated files
 backend/app/audio_files/
+backend/app/video_files/
 .coverage
 coverage/
 

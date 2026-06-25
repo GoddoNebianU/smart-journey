@@ -10,6 +10,7 @@ class AvatarConfig(Base):
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     scenic_area_id: Mapped[str] = mapped_column(Text, ForeignKey("scenic_areas.id"), nullable=False)
     name: Mapped[str | None] = mapped_column(Text)
+    avatar_id: Mapped[str | None] = mapped_column(Text)
     voice_id: Mapped[str | None] = mapped_column(Text)
     voice_speed: Mapped[float] = mapped_column(Float, default=1.0, server_default="1.0")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")

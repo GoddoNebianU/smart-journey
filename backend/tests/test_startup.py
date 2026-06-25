@@ -25,14 +25,15 @@ class TestStartup:
 
             mock_init_db.assert_awaited_once()
             mock_build.assert_awaited_once()
-            mock_scheduler.add_job.assert_called_once()
+            assert mock_scheduler.add_job.call_count == 2
             mock_scheduler.start.assert_called_once()
-            # 验证注册的是 cron 任务，hour=0 minute=5
-            kwargs = mock_scheduler.add_job.call_args.kwargs
-            assert kwargs.get("hour") == 0
-            assert kwargs.get("minute") == 5
-            assert kwargs.get("id") == "daily_aggregation"
-            assert kwargs.get("replace_existing") is True
+            job_ids = [c.kwargs.get("id") for c in mock_scheduler.add_job.call_args_list]
+            assert "daily_aggregation" in job_ids
+            assert "media_cleanup" in job_ids
+            daily_call = next(c for c in mock_scheduler.add_job.call_args_list if c.kwargs.get("id") == "daily_aggregation")
+            assert daily_call.kwargs.get("hour") == 0
+            assert daily_call.kwargs.get("minute") == 5
+            assert daily_call.kwargs.get("replace_existing") is True
 
     @pytest.mark.asyncio
     async def test_startup_skips_start_when_already_running(self):
@@ -46,7 +47,7 @@ class TestStartup:
              patch("app.tasks.startup.scheduler", mock_scheduler):
             await startup_module.startup()
 
-            mock_scheduler.add_job.assert_called_once()
+            assert mock_scheduler.add_job.call_count == 2
             mock_scheduler.start.assert_not_called()
 
     @pytest.mark.asyncio
@@ -65,7 +66,7 @@ class TestStartup:
             # 不应抛出
             await startup_module.startup()
             # scheduler 仍应被接线
-            mock_scheduler.add_job.assert_called_once()
+            assert mock_scheduler.add_job.call_count == 2
             mock_scheduler.start.assert_called_once()
 
     @pytest.mark.asyncio
@@ -126,6 +127,6 @@ class TestStartupIdempotent:
 
             assert mock_init_db.await_count == 2
             assert mock_build.await_count == 2
-            assert mock_scheduler.add_job.call_count == 2
+            assert mock_scheduler.add_job.call_count == 4
             # replace_existing=True 保证多次 add_job 同一 id 不报错
 
