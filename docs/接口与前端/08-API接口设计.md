@@ -136,7 +136,7 @@ graph TB
 | type | 说明 | data 格式 |
 |------|------|-----------|
 | connected | 连接建立成功（握手响应） | `{"capabilities": {"asr_available": true, ...}}` |
-| message | 完整回复（文本 + 音频 URL） | `{"full_text": "...", "audio_url": "/api/audio/xxx.mp3"}` |
+| message | 完整回复（文本 + 音频 + 视频 URL） | `{"full_text": "...", "audio_url": "/api/audio/xxx.wav", "video_url": "/api/video/xxx.mp4"}` |
 | error | 错误信息 | `{"code": "ASR_UNAVAILABLE", "message": "..."}` |
 | system | 系统通知（仅语音识别结果） | `{"message": "语音识别结果：..."}` |
 | pong | 心跳响应 | `{}` |
@@ -151,9 +151,21 @@ graph TB
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| filename | path | 是 | 音频文件名（UUID.mp3） |
+| filename | path | 是 | 音频文件名（UUID.wav） |
 
-**响应：** `Content-Type: audio/mpeg`，直接返回 MP3 二进制流。
+**响应：** `Content-Type: audio/wav`，直接返回 WAV 二进制流。
+
+### 4.3.1 视频文件接口
+
+**`GET /api/video/{filename}`**
+
+返回 LiteAvatar 渲染的数字人视频文件。前端通过 `<video>` 标签播放（口型同步）。
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| filename | path | 是 | 视频文件名（UUID.mp4） |
+
+**响应：** `Content-Type: video/mp4`，直接返回 MP4 二进制流。
 
 ### 4.4 路线推荐接口
 
@@ -264,15 +276,38 @@ graph TB
 |------|------|------|
 | GET | /api/admin/avatar | 获取当前配置 |
 | PUT | /api/admin/avatar | 更新配置 |
+| GET | /api/admin/avatar/avatars | 获取可用形象列表 |
 
 **配置更新请求：**
 
 ```json
 {
   "name": "小灵",
-  "voice_id": "anna",
-  "voice_speed": 1.2,
+  "avatar_id": "female-guide",
+  "voice_id": "Cherry",
+  "voice_speed": 1.0,
   "is_active": true
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| name | 数字人名称 |
+| avatar_id | 形象标识（从形象列表接口获取可选值） |
+| voice_id | 音色（Cherry / Ethan / Katerina / Neil） |
+| voice_speed | 语速 0.5 ~ 2.0 |
+| is_active | 启用 / 禁用 |
+
+**形象列表响应：**
+
+`GET /api/admin/avatar/avatars` 返回 `data/avatars/` 目录下可选形象：
+
+```json
+{
+  "avatars": [
+    {"avatar_id": "female-guide", "name": "女声导览员"},
+    {"avatar_id": "male-guide", "name": "男声导览员"}
+  ]
 }
 ```
 
