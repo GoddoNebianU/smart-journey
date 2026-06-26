@@ -1,0 +1,40 @@
+[project]
+name = "lite-avatar-service"
+version = "0.1.0"
+description = "LiteAvatar render microservice (vendored from HumanAIGC/lite-avatar)"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "torch==2.1.1",
+    "torchvision==0.16.1",
+    "torchaudio==2.1.1",
+    "onnxruntime==1.20.1",
+    "opencv-python",
+    "librosa",
+    "soundfile",
+    "scipy",
+    "numpy<2",
+    "funasr==1.0.23",
+    "h5py",
+    "kaldiio",
+    "jieba",
+    "editdistance",
+    "setuptools<80",
+    "modelscope",
+    "kaldi-native-fbank",
+    "loguru",
+    "tqdm",
+    "typeguard==2.13.2",
+    "pydub",
+    "fastapi[standard]",
+    "python-multipart",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }

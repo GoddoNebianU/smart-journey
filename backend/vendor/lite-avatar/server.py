@@ -11,7 +11,7 @@ from pathlib import Path
 VENDOR_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(VENDOR_DIR))
 
-DATA_DIR = Path(os.environ.get("AVATAR_DATA_DIR", str(VENDOR_DIR.parent.parent / "data")))
+DATA_DIR = Path(os.environ.get("AVATAR_DATA_DIR", str(VENDOR_DIR.parent.parent / "data"))).resolve()
 os.environ.setdefault("A2M_MODEL_PATH", str(DATA_DIR / "avatar_weights" / "model_1.onnx"))
 os.environ.setdefault(
     "PARAFORMER_MODEL_PATH",
@@ -20,6 +20,14 @@ os.environ.setdefault(
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import FileResponse
+
+_a2m = os.environ.get("A2M_MODEL_PATH", str(DATA_DIR / "avatar_weights" / "model_1.onnx"))
+os.environ["A2M_MODEL_PATH"] = str(Path(_a2m).resolve())
+_para = os.environ.get("PARAFORMER_MODEL_PATH", str(DATA_DIR / "avatar_weights" / "speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch"))
+os.environ["PARAFORMER_MODEL_PATH"] = str(Path(_para).resolve())
+# funasr_local 的 config 用相对路径（tokens.txt 等），chdir 到 paraformer 模型目录
+os.chdir(os.environ["PARAFORMER_MODEL_PATH"])
+
 from lite_avatar import liteAvatar
 
 app = FastAPI(title="LiteAvatar Render Service")
