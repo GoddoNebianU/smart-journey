@@ -1,7 +1,7 @@
 import { useRef, useCallback, useEffect } from "react"
 import { useChatStore } from "@/stores/chat"
 
-const WS_BASE = import.meta.env.VITE_WS_URL || "ws://localhost:8001"
+const WS_BASE = import.meta.env.VITE_WS_URL || "ws://localhost:8000"
 
 const RECONNECT_INITIAL_MS = 1000
 const RECONNECT_MAX_MS = 30000

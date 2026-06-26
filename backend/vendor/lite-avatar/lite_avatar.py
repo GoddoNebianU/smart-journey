@@ -331,7 +331,7 @@ class liteAvatar(object):
             p.join()
         
         ffmpeg_bin = os.environ.get('FFMPEG_BINARY', 'ffmpeg')
-        cmd = '{} -r 30 -i {}/%05d.jpg -i {} -framerate 30 -c:v libx264 -pix_fmt yuv420p -b:v 5000k -strict experimental -loglevel error {}/test_demo.mp4 -y'.format(ffmpeg_bin, tmp_frame_dir, audio_file_path, result_dir)
+        cmd = '{} -r 30 -i {}/%05d.jpg -i {} -framerate 30 -c:v libx264 -pix_fmt yuv420p -b:v 5000k -shortest -strict experimental -loglevel error {}/test_demo.mp4 -y'.format(ffmpeg_bin, tmp_frame_dir, audio_file_path, result_dir)
         os.system(cmd)
     
     @staticmethod
