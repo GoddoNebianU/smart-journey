@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM docker.1ms.run/library/python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
