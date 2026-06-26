@@ -41,7 +41,12 @@ print('✅ model.pb + lm.pb + model_1.onnx 已下载')
 echo "=== [3/3] avatar 数据（sample_data.zip 解压）==="
 if [ -f "$TMP/la/data/sample_data.zip" ]; then
     unzip -o "$TMP/la/data/sample_data.zip" -d "$AVATARS_DIR/" >/dev/null
-    echo "✅ sample avatar 数据已解压到 $AVATARS_DIR/"
+    for d in "$AVATARS_DIR"/*/; do
+        if [ -f "${d}net_encode.pt" ]; then
+            mv "$d" "$AVATARS_DIR/sample" 2>/dev/null
+        fi
+    done
+    echo "✅ avatar 数据 → $AVATARS_DIR/sample/"
 else
     echo "⚠️ sample_data.zip 不在仓库，请手动获取 avatar 数据放入 $AVATARS_DIR/"
 fi
