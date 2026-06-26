@@ -1,7 +1,7 @@
 import { useRef, useCallback, useEffect } from "react"
 import { useChatStore } from "@/stores/chat"
 
-const WS_BASE = import.meta.env.VITE_WS_URL || "ws://localhost:8001"
+const WS_BASE = import.meta.env.VITE_WS_URL || "ws://localhost:8000"
 
 const RECONNECT_INITIAL_MS = 1000
 const RECONNECT_MAX_MS = 30000
@@ -15,6 +15,7 @@ interface IncomingMessage {
   }
   full_text?: string
   audio_url?: string
+  video_url?: string
   data?: string
 }
 
@@ -54,7 +55,9 @@ export function useChatSocket(scenicAreaId: string) {
             type: "assistant",
             content: msg.full_text ?? "",
             audioUrl: msg.audio_url,
+            videoUrl: msg.video_url,
           })
+          useChatStore.getState().setCurrentVideoUrl(msg.video_url ?? null)
           useChatStore.getState().setIsLoading(false)
           break
         case "system":

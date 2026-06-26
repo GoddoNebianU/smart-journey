@@ -112,6 +112,23 @@ async def _get_avatar_config(scenic_area_id: str) -> AvatarConfig | None:
         return await load_avatar_config(db, scenic_area_id)
 
 
+async def _render_avatar_video(
+    audio_bytes: bytes, avatar_config: AvatarConfig | None, filename: str
+) -> str | None:
+    from app.core.avatar.renderer import get_avatar_renderer
+
+    renderer = get_avatar_renderer()
+    avatar_id = (
+        avatar_config.avatar_id
+        if avatar_config and avatar_config.avatar_id
+        else "female-guide"
+    )
+    video_filename = await renderer.render(audio_bytes, avatar_id, filename)
+    if video_filename:
+        return f"/api/video/{video_filename}"
+    return None
+
+
 async def handle_text_input(
     session_id: str,
     text: str,
@@ -133,6 +150,7 @@ async def handle_text_input(
         full_text += token
 
     audio_url: str | None = None
+    video_url: str | None = None
 
     try:
         from app.core.voice.tts_client import TTSClient
@@ -158,10 +176,12 @@ async def handle_text_input(
 
             audio_url = f"/api/audio/{filename}"
             logger.info(f"TTS 合成成功: 音频大小={len(audio_bytes)} 字节, file={filename}")
+
+            video_url = await _render_avatar_video(audio_bytes, avatar_config, filename)
     except Exception:
         logger.error(f"TTS 合成失败: text='{full_text[:50]}'")
 
-    yield MessageOut(full_text=full_text, audio_url=audio_url).model_dump()
+    yield MessageOut(full_text=full_text, audio_url=audio_url, video_url=video_url).model_dump()
     elapsed = time.time() - t0
     logger.info(f"文本消息处理耗时: session_id={session_id}, 耗时={elapsed:.3f}s, 文本长度={len(full_text)}")
 

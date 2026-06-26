@@ -12,6 +12,7 @@ class MessageOut(BaseModel):
     type: str = "message"
     full_text: str
     audio_url: str | None = None
+    video_url: str | None = None
 
 
 class ErrorOut(BaseModel):

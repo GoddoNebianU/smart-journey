@@ -166,9 +166,18 @@ export interface GenerateReportResponse {
 export interface AvatarConfig {
   id?: string
   name: string
+  avatar_id?: string
   voice_id: string
   voice_speed: number
   is_active: boolean
+}
+
+export interface AvatarInfo {
+  avatar_id: string
+  name: string
+}
+export interface AvatarListResponse {
+  avatars: AvatarInfo[]
 }
 
 // ============ 对话（前端内部状态） ============
@@ -178,6 +187,7 @@ export interface ChatMessage {
   content: string
   timestamp: number
   audioUrl?: string
+  videoUrl?: string
 }
 
 // ============ WebSocket 能力握手 ============

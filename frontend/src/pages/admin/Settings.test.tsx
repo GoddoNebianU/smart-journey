@@ -25,9 +25,17 @@ const avatarConfig: AvatarConfig = {
   is_active: true,
 }
 
+function mockApiGet(config: AvatarConfig = avatarConfig) {
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url.includes("/avatars")) return { avatars: [] }
+    return config
+  })
+}
+
 describe("Settings", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockApiGet()
     useAdminStore.setState({
       apiKey: "test-key",
       isAuthenticated: true,
@@ -37,7 +45,6 @@ describe("Settings", () => {
   })
 
   it("renders the page title and section cards", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(avatarConfig)
     render(
       <MemoryRouter>
         <Settings />
@@ -49,7 +56,6 @@ describe("Settings", () => {
   })
 
   it("loads and displays the avatar config fields", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(avatarConfig)
     render(
       <MemoryRouter>
         <Settings />
@@ -62,7 +68,6 @@ describe("Settings", () => {
   })
 
   it("renders the edit button in display mode", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(avatarConfig)
     render(
       <MemoryRouter>
         <Settings />
@@ -73,7 +78,7 @@ describe("Settings", () => {
   })
 
   it("shows dash placeholders and 未激活 for an empty config", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
+    mockApiGet({
       id: "1",
       name: "",
       voice_id: "",
@@ -92,7 +97,6 @@ describe("Settings", () => {
   })
 
   it("enters edit mode, saves and shows success message", async () => {
-    vi.mocked(api.get).mockResolvedValue(avatarConfig)
     vi.mocked(api.put).mockResolvedValueOnce({ status: "ok" })
     render(
       <MemoryRouter>
@@ -118,7 +122,6 @@ describe("Settings", () => {
   })
 
   it("displays the masked api key when set", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(avatarConfig)
     render(
       <MemoryRouter>
         <Settings />
@@ -131,7 +134,6 @@ describe("Settings", () => {
 
   it("shows 未设置 when api key is absent", async () => {
     useAdminStore.setState({ apiKey: null })
-    vi.mocked(api.get).mockResolvedValueOnce(avatarConfig)
     render(
       <MemoryRouter>
         <Settings />

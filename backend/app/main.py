@@ -15,11 +15,13 @@ from app.models.scenic_area import ScenicArea
 from app.tasks.startup import shutdown, startup
 
 AUDIO_DIR = Path(__file__).parent / "audio_files"
+VIDEO_DIR = Path(__file__).parent / "video_files"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    VIDEO_DIR.mkdir(parents=True, exist_ok=True)
     await startup()
     yield
     shutdown()
@@ -61,6 +63,15 @@ async def serve_audio(filename: str):
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Audio file not found")
     return FileResponse(file_path, media_type="audio/wav")
+
+
+@app.get("/api/video/{filename}")
+async def serve_video(filename: str):
+    file_path = VIDEO_DIR / filename
+    if not file_path.exists():
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Video file not found")
+    return FileResponse(file_path, media_type="video/mp4")
 
 
 @app.get("/health")

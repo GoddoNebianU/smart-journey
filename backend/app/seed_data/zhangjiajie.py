@@ -9,7 +9,7 @@ DATA = {
         'level': 'AAAAA',
         'open_hours': '07:00-18:00（淡季至17:00）',
     },
-    'avatar': {'name': '阿凡', 'voice_id': 'Cherry', 'voice_speed': 1.0},
+    'avatar': {'name': '阿凡', 'avatar_id': 'female-guide', 'voice_id': 'Cherry', 'voice_speed': 1.0},
     'attractions': [
         {'id': 'ZJ-001', 'name': '天门山', 'position': '张家界市区', 'parameters': '主峰海拔1518.6米', 'function': '观景、探险', 'culture': '天门洞为世界最高海拔天然穿山溶洞', 'description': '天门山主峰海拔1518.6米，天门洞高131.5米宽57米，是世界最高海拔天然穿山溶洞，玻璃栈道惊险刺激。', 'highlights': '天门洞、玻璃栈道', 'show_info': '全天开放', 'remarks': '需乘索道或公路上山', 'tags': json.dumps(["山峰", "探险"], ensure_ascii=False), 'sort_order': 1},
         {'id': 'ZJ-002', 'name': '袁家界', 'position': '武陵源核心区', 'parameters': '海拔1100米', 'function': '观景', 'culture': '阿凡达悬浮山取景地', 'description': '袁家界是电影《阿凡达》悬浮山取景地，乾坤柱高约150米，顶部植被郁郁葱葱，宛如仙境。', 'highlights': '乾坤柱、阿凡达取景地', 'show_info': '全天开放', 'remarks': '百龙天梯可达', 'tags': json.dumps(["峰林", "影视"], ensure_ascii=False), 'sort_order': 2},

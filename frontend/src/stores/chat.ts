@@ -13,13 +13,15 @@ export interface ChatStore {
   }
   wsConnected: boolean
   showHuman: boolean
+  currentVideoUrl: string | null
   addMessage: (message: Omit<ChatMessage, "id" | "timestamp">) => void
   setIsLoading: (isLoading: boolean) => void
   setIsRecording: (isRecording: boolean) => void
   setIsPlaying: (isPlaying: boolean) => void
   setCapabilities: (capabilities: ChatStore["capabilities"]) => void
   setWsConnected: (connected: boolean) => void
-  setShowHuman: (show: boolean) => void
+  setShowHuman: (showHuman: boolean) => void
+  setCurrentVideoUrl: (url: string | null) => void
   clearMessages: () => void
 }
 
@@ -35,6 +37,7 @@ export const useChatStore = create<ChatStore>((set) => ({
   },
   wsConnected: false,
   showHuman: true,
+  currentVideoUrl: null,
   addMessage: (message) =>
     set((state) => ({
       messages: [
@@ -52,5 +55,6 @@ export const useChatStore = create<ChatStore>((set) => ({
   setCapabilities: (capabilities) => set({ capabilities }),
   setWsConnected: (wsConnected) => set({ wsConnected }),
   setShowHuman: (showHuman) => set({ showHuman }),
-  clearMessages: () => set({ messages: [] }),
+  setCurrentVideoUrl: (currentVideoUrl) => set({ currentVideoUrl }),
+  clearMessages: () => set({ messages: [], currentVideoUrl: null }),
 }))
