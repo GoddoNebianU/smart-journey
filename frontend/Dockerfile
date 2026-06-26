@@ -1,5 +1,5 @@
 # ---- Stage 1: builder (Node + pnpm 构建 Vite 产物) ----
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 # 启用 corepack 并激活 pnpm
 RUN corepack enable && corepack prepare pnpm@latest --activate

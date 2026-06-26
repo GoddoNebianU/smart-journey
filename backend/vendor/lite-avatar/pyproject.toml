@@ -31,7 +31,7 @@ dependencies = [
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
+url = "https://mirrors.aliyun.com/pytorch-wheels/cpu"
 explicit = true
 
 [tool.uv.sources]
