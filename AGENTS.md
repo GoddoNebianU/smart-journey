@@ -22,3 +22,17 @@
 
 如果用户要求增减/修改功能，必须编写相关测试，然后进行测试。
 
+### Git 规范
+
+- 分支命名：`feat/*`（功能）、`fix/*`（修复），从 `master` 切出
+- 提交信息：Conventional Commits（`feat`/`fix`/`docs`/`refactor`/`chore`），用中文简述
+- 完整的功能或修复完成后必须 commit，不要堆积大量未提交改动
+
+### 代码质量
+
+- 严格类型安全：后端 Pydantic + mypy，前端 TypeScript strict
+- 禁止 `as any` / `@ts-ignore` / `# type: ignore`（vendor 第三方代码的适配点除外）
+- 后端工具链：uv + ruff（格式化 + lint）+ pytest
+- 前端工具链：pnpm + tsc + vitest
+- 第三方 vendor 代码（如 `backend/vendor/`）保留原版，仅在必要处做最小适配并标注
+
