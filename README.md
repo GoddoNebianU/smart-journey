@@ -92,11 +92,67 @@ docker compose exec backend uv run python -m app.seed_demo
 
 ---
 
-## 四、开发部署（非 Docker）
+## 四、手动部署（非 Docker）
 
-适用于本地开发调试，启动三个独立进程。
+适用于无 Docker 环境或本地开发调试，需手动启动三个进程。
 
-### 4.1 avatar-service（数字人渲染微服务，:8001）
+### 4.1 环境准备
+
+| 依赖 | 版本 | 安装方式 |
+|------|------|----------|
+| Python | 3.14（后端）+ 3.10（avatar-service） | pyenv 或系统包管理器 |
+| uv | 最新 | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Node.js | 22+ | https://nodejs.org |
+| pnpm | 10+ | `npm install -g pnpm` |
+| ffmpeg | 4+ | `apt install ffmpeg` / `brew install ffmpeg` |
+
+### 4.2 配置环境变量
+
+```bash
+cp .env.example backend/.env
+# 编辑 backend/.env，填入 SILICONFLOW_API_KEY / DASHSCOPE_API_KEY / ADMIN_API_KEY
+```
+
+### 4.3 下载 LiteAvatar 模型
+
+```bash
+bash backend/scripts/download_avatar_models.sh backend/data
+```
+
+> 首次下载约 1GB（paraformer + model_1.onnx + avatar 数据），需联网。
+
+### 4.4 安装依赖
+
+```bash
+# 后端（Python 3.14）
+cd backend && uv sync && cd ..
+
+# 前端
+cd frontend && pnpm install && cd ..
+
+# avatar-service（Python 3.10，首次较慢，装 torch + funasr）
+cd backend/vendor/lite-avatar && uv sync --python 3.10 && cd ../../..
+```
+
+### 4.5 初始化数据库 + 示范数据
+
+```bash
+cd backend
+uv run python -m app.seed_demo
+cd ..
+```
+
+### 4.6 构建 RAG 知识库索引
+
+```bash
+cd backend
+uv run python -c "import asyncio; from app.services.rag_service import build_index; asyncio.run(build_index())"
+cd ..
+```
+
+### 4.7 启动三服务（三个终端）
+
+**终端 ① avatar-service（:8001，数字人渲染微服务）**
 
 ```bash
 cd backend/vendor/lite-avatar
@@ -106,7 +162,7 @@ PARAFORMER_MODEL_PATH=../../data/avatar_weights/speech_paraformer-large_asr_nat-
 uv run --python 3.10 python -m fastapi run server.py --port 8001
 ```
 
-### 4.2 后端（:8000）
+**终端 ② 后端（:8000）**
 
 ```bash
 cd backend
@@ -114,18 +170,21 @@ AVATAR_SERVICE_URL=http://localhost:8001 \
 uv run python -m fastapi run app/main.py --port 8000
 ```
 
-### 4.3 前端（:5173）
+**终端 ③ 前端（:5173）**
 
 ```bash
 cd frontend
-pnpm install
 pnpm dev
 ```
 
-### 4.4 访问
+> Vite dev server 已配置 `/api` 代理到 `localhost:8000`，WebSocket 直连 `:8000`，无需额外配置。
 
-- 游客端：http://localhost:5173
-- 管理端：http://localhost:5173/admin/login
+### 4.8 访问
+
+| 地址 | 说明 |
+|------|------|
+| http://localhost:5173 | 游客端 |
+| http://localhost:5173/admin/login | 管理端（输入 ADMIN_API_KEY 登录） |
 
 ---
 
