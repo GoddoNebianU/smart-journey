@@ -23,7 +23,7 @@ class AvatarRenderer:
         self._available: bool | None = None
 
     def is_available(self) -> bool:
-        if self._available is not None:
+        if self._available is True:
             return self._available
         try:
             r = httpx.get(f"{_AVATAR_SERVICE_URL}/health", timeout=2.0)
