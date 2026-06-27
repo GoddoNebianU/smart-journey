@@ -43,10 +43,10 @@ if [ -f "$TMP/la/data/sample_data.zip" ]; then
     unzip -o "$TMP/la/data/sample_data.zip" -d "$AVATARS_DIR/" >/dev/null
     for d in "$AVATARS_DIR"/*/; do
         if [ -f "${d}net_encode.pt" ]; then
-            mv "$d" "$AVATARS_DIR/sample" 2>/dev/null
+            mv "$d" "$AVATARS_DIR/female-guide" 2>/dev/null
         fi
     done
-    echo "✅ avatar 数据 → $AVATARS_DIR/sample/"
+    echo "✅ avatar 数据 → $AVATARS_DIR/female-guide/"
 else
     echo "⚠️ sample_data.zip 不在仓库，请手动获取 avatar 数据放入 $AVATARS_DIR/"
 fi
