@@ -10,19 +10,19 @@
 ```mermaid
 graph TB
     subgraph 游客端
-        scenic_list[GET /api/scenic-areas]
-        tourist_ws[WebSocket /ws/chat]
-        tourist_rest[GET /api/routes]
+        scenic_list["GET /api/scenic-areas"]
+        tourist_ws["WebSocket /ws/chat"]
+        tourist_rest["GET /api/routes"]
     end
     subgraph 管理端
-        auth[POST /api/admin/verify]
+        auth["POST /api/admin/verify"]
         kb[知识库 CRUD]
         data[数据管理 CRUD]
         avatar[数字人配置]
         analytics[分析报表]
     end
     subgraph 运维
-        health[GET /health]
+        health["GET /health"]
     end
     scenic_list & tourist_rest & tourist_ws --> be[FastAPI 后端]
     auth & kb & data & avatar & analytics --> be
