@@ -54,3 +54,9 @@ lerna-debug.log*
 # Project-specific
 /.sisyphus
 .omo/
+.codegraph
+.codegraph/
+
+# Local env overrides
+.env.*
+!.env.example

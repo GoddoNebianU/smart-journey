@@ -1,7 +1,7 @@
 [project]
 name = "smart-journey-backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "智游天下 — 多模态数字人一站式智慧文旅系统后端"
 requires-python = ">=3.14"
 dependencies = [
     "aiosqlite>=0.22.1",
