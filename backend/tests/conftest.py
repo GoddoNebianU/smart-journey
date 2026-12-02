@@ -5,7 +5,14 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.config import settings as app_settings
 from app.database import Base
+
+# 测试环境隔离：所有测试都使用固定的假配置，避免依赖外部 .env 或环境变量。
+# 尤其 ADMIN_API_KEY 为空时管理端鉴权会返回 500 而非 401，导致测试在干净 CI 上失败。
+app_settings.admin_api_key = "test-admin-key"
+app_settings.siliconflow_api_key = "test-key"
+app_settings.dashscope_api_key = "test-dashscope-key"
 
 
 TEST_DB_URL = "sqlite+aiosqlite:///:memory:"

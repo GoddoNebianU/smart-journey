@@ -51,8 +51,18 @@ class TestEndSession:
 
 
 class TestHandleTextInput:
+    @pytest.fixture
+    def mock_tts(self):
+        """屏蔽真实 TTS 网络调用，返回固定音频块。"""
+
+        async def fake_synthesize(self, text, voice="Cherry", speed=1.0):
+            yield b"fake-audio"
+
+        with patch("app.core.voice.tts_client.TTSClient.synthesize", fake_synthesize):
+            yield
+
     @pytest.mark.asyncio
-    async def test_yields_message(self, seeded_session, mock_async_session):
+    async def test_yields_message(self, seeded_session, mock_async_session, mock_tts):
         async def fake_query(question, history=None, scenic_area_id=None):
             yield "你好"
             yield "，"
@@ -72,7 +82,7 @@ class TestHandleTextInput:
         assert messages[0]["audio_url"] is not None
 
     @pytest.mark.asyncio
-    async def test_saves_messages_to_db(self, seeded_session, mock_async_session):
+    async def test_saves_messages_to_db(self, seeded_session, mock_async_session, mock_tts):
         async def fake_query(question, history=None, scenic_area_id=None):
             yield "回答内容"
 
